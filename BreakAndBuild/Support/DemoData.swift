@@ -1,0 +1,123 @@
+#if DEBUG
+import Foundation
+import SwiftData
+
+enum LaunchFlags {
+    static var seedDemo: Bool { CommandLine.arguments.contains("-seedDemoData") }
+    static var openFirstTracker: Bool { CommandLine.arguments.contains("-openFirstTracker") }
+    static var openBuild: Bool { CommandLine.arguments.contains("-openBuildTracker") }
+    static var showOnboarding: Bool { CommandLine.arguments.contains("-showOnboarding") }
+}
+
+@MainActor
+enum DemoData {
+    static func seed(into context: ModelContext) {
+        // Demo data implies a returning user — skip onboarding.
+        UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding")
+
+        try? context.delete(model: CheckIn.self)
+        try? context.delete(model: Slip.self)
+        try? context.delete(model: Tracker.self)
+
+        let day: TimeInterval = 86_400
+        let now = Date.now
+        let calendar = Calendar.current
+
+        // Break tracker with slip history.
+        let sugar = Tracker(name: "Sugar", iconName: "cube.fill", colorName: "pink", mode: .`break`,
+                            lastOccurrence: now.addingTimeInterval(-60 * day), sortOrder: 0)
+        context.insert(sugar)
+        addRuns([9, 14, 18], to: sugar, details: [
+            (15, "Routine", "😔", "Office birthday cake — didn't even think about it"),
+            (16, "Stress", "😖", "Deadline week"),
+            (15, "Social", "🙂", "Wedding weekend. Worth it, honestly."),
+        ])
+
+        // Build tracker, 4×/week: an older 3-week segment, a failed week, and a
+        // live 4-week chain with this week in progress.
+        let workout = Tracker(name: "Workout", iconName: "figure.run", colorName: "orange", mode: .build,
+                              lastOccurrence: now.addingTimeInterval(-70 * day), sortOrder: 1)
+        workout.weeklyTarget = 4
+        context.insert(workout)
+        seedWeeklyCheckIns(for: workout, target: 4, calendar: calendar, now: now)
+        workout.recordSlip(trigger: "Tired", mood: "😔", note: "That week everything piled up",
+                           at: now.addingTimeInterval(-33 * day), runLength: 3 * 7 * day)
+
+        // Break tracker.
+        let scrolling = Tracker(name: "Doomscrolling", iconName: "iphone", colorName: "indigo", mode: .`break`,
+                                lastOccurrence: now.addingTimeInterval(-45 * day), sortOrder: 2)
+        context.insert(scrolling)
+        addRuns([5, 21, 9], to: scrolling, details: [
+            (23, "Boredom", "😐", nil),
+            (23, "Stress", "😔", "Bad news spiral at 1am"),
+            (22, "Tired", "😐", nil),
+        ])
+
+        // Build tracker, daily: a clean 16-day streak, today still pending.
+        let reading = Tracker(name: "Reading", iconName: "book.fill", colorName: "blue", mode: .build,
+                              lastOccurrence: now.addingTimeInterval(-16 * day), sortOrder: 3)
+        context.insert(reading)
+        let todayStart = calendar.startOfDay(for: now)
+        for offset in 1...16 {
+            if let d = calendar.date(byAdding: .day, value: -offset, to: todayStart) {
+                reading.checkIns.append(CheckIn(day: d))
+            }
+        }
+
+        try? context.save()
+    }
+
+    /// Weekly demo shape: weeks -8…-6 achieved (a completed 3-week segment),
+    /// week -5 failed, weeks -4…-1 achieved (the live chain), and the current
+    /// week partially done but always still winnable as of today.
+    private static func seedWeeklyCheckIns(for tracker: Tracker, target: Int,
+                                           calendar: Calendar, now: Date) {
+        guard let currentWeek = calendar.dateInterval(of: .weekOfYear, for: now) else { return }
+        let todayStart = calendar.startOfDay(for: now)
+
+        func addCheckIn(weekOffset: Int, dayIndex: Int) {
+            if let weekStart = calendar.date(byAdding: .weekOfYear, value: weekOffset, to: currentWeek.start),
+               let d = calendar.date(byAdding: .day, value: dayIndex, to: weekStart) {
+                tracker.checkIns.append(CheckIn(day: calendar.startOfDay(for: d)))
+            }
+        }
+
+        for weekOffset in [-8, -7, -6] {
+            for dayIndex in [0, 1, 3, 5] { addCheckIn(weekOffset: weekOffset, dayIndex: dayIndex) }
+        }
+        addCheckIn(weekOffset: -5, dayIndex: 2)
+        for weekOffset in [-4, -3, -2, -1] {
+            for dayIndex in [0, 1, 3, 5] { addCheckIn(weekOffset: weekOffset, dayIndex: dayIndex) }
+        }
+
+        // Enough early-week check-ins (all before today) that the target stays
+        // reachable regardless of which weekday "today" lands on.
+        let dayIndexOfToday = calendar.dateComponents([.day], from: currentWeek.start, to: todayStart).day ?? 0
+        let checksThisWeek = min(dayIndexOfToday, max(2, dayIndexOfToday - (7 - target) + 1))
+        for dayIndex in 0..<max(0, checksThisWeek) { addCheckIn(weekOffset: 0, dayIndex: dayIndex) }
+    }
+
+    private static func addRuns(_ runsInDays: [Double], to tracker: Tracker,
+                                details: [(hour: Int, trigger: String?, mood: String?, note: String?)]) {
+        let calendar = Calendar.current
+        var cursor = tracker.trackingStart
+        for (i, runDays) in runsInDays.enumerated() {
+            var slipDate = cursor.addingTimeInterval(runDays * 86_400)
+            let detail = i < details.count ? details[i] : (hour: 20, trigger: nil, mood: nil, note: nil)
+            slipDate = calendar.date(bySettingHour: detail.hour, minute: 24, second: 0, of: slipDate) ?? slipDate
+            let slip = Slip(date: slipDate, trigger: detail.trigger, mood: detail.mood, note: detail.note,
+                            runLengthSeconds: slipDate.timeIntervalSince(cursor))
+            tracker.slips.append(slip)
+            cursor = slipDate
+        }
+        tracker.currentRunStart = cursor
+    }
+
+    static var previewContainer: ModelContainer {
+        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try! ModelContainer(for: Tracker.self, Slip.self, CheckIn.self, configurations: config)
+        seed(into: container.mainContext)
+        return container
+    }
+}
+#endif
