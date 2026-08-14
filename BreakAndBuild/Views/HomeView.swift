@@ -27,10 +27,7 @@ struct HomeView: View {
                                 HeisenbergMark().frame(width: 22, height: 22)
                             }
                             trackerSection(title: "Buildin' Good", list: building) {
-                                Image(systemName: "square.stack.3d.up.fill")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 22, height: 22)
+                                DragonBallsMark().frame(width: 24, height: 24)
                             }
                         }
                         .padding(.horizontal)
@@ -123,10 +120,8 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
-            if tracker.mode == .build {
-                CheckInButton(tracker: tracker)
-                    .padding(.trailing, 14)
-            }
+            CheckInButton(tracker: tracker)
+                .padding(.trailing, 14)
         }
         .contextMenu {
             Button(role: .destructive) {
@@ -154,6 +149,14 @@ struct HomeView: View {
         showOnboarding = !hasOnboarded
         #if DEBUG
         var launchDescriptor: FetchDescriptor<Tracker>? {
+            if LaunchFlags.openGrace {
+                var d = FetchDescriptor<Tracker>(
+                    predicate: #Predicate { $0.modeRaw == "build" && $0.weeklyTarget == 7 },
+                    sortBy: [SortDescriptor(\.sortOrder)]
+                )
+                d.fetchLimit = 1
+                return d
+            }
             if LaunchFlags.openBuild {
                 var d = FetchDescriptor<Tracker>(
                     predicate: #Predicate { $0.modeRaw == "build" },

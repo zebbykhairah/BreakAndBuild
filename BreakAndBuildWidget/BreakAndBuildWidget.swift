@@ -2,26 +2,47 @@ import WidgetKit
 import SwiftUI
 import SwiftData
 
-/// Plain value snapshot of a tracker, safe to hold in timeline entries.
-/// Break trackers keep `currentRunStart` so day counts roll over per entry;
-/// build trackers carry precomputed streak text (check-ins only change via
-/// the app, which reloads timelines on every change).
+/// Plain value snapshot of a tracker, safe to hold in timeline entries. Both modes
+/// stay time-aware across entries: break trackers recompute from `currentRunStart`,
+/// build trackers recompute their streak from `checkInDays` — so day/week rollovers
+/// show up without the app having to push a reload.
 struct TrackerSnapshot {
     let name: String
     let iconName: String
     let colorName: String
     let mode: TrackerMode
     let currentRunStart: Date
-    let buildValue: String?
-    let buildUnit: String?
-    let buildSubtitle: String?
+    let checkInDays: Set<Date>
+    let weeklyTarget: Int
     let longestRun: TimeInterval
     let resetCount: Int
+    /// Base64-encoded persistent ID for the check-in intent; build trackers only.
+    let intentID: String?
+
+    private func buildStats(asOf date: Date) -> BuildStats {
+        StreakEngine.stats(checkedDays: checkInDays, weeklyTarget: weeklyTarget, asOf: date)
+    }
 
     func display(asOf date: Date) -> (value: String, unit: String) {
-        if let buildValue, let buildUnit { return (buildValue, buildUnit) }
+        if mode == .build {
+            let stats = buildStats(asOf: date)
+            let unit = stats.currentUnits == 1 ? stats.unitSingular : stats.unitPlural
+            return ("\(stats.currentUnits)", unit)
+        }
         let primary = RunFormat.primary(date.timeIntervalSince(currentRunStart))
         return (primary.value, primary.unit)
+    }
+
+    func buildSubtitle(asOf date: Date) -> String? {
+        guard mode == .build else { return nil }
+        let stats = buildStats(asOf: date)
+        return stats.isDaily
+            ? (stats.checkedToday ? "done today ✓" : "not yet today")
+            : "this week \(stats.thisWeekCount)/\(stats.weeklyTarget)"
+    }
+
+    func isCheckedToday(asOf date: Date) -> Bool {
+        mode == .build && buildStats(asOf: date).checkedToday
     }
 
     var unitConnector: String { mode == .build ? "of" : "since" }
@@ -35,65 +56,59 @@ struct DaysEntry: TimelineEntry {
         TrackerSnapshot(
             name: "Sugar", iconName: "cube.fill", colorName: "pink", mode: .`break`,
             currentRunStart: Date.now.addingTimeInterval(-19 * 86_400),
-            buildValue: nil, buildUnit: nil, buildSubtitle: nil,
-            longestRun: 19 * 86_400, resetCount: 3
+            checkInDays: [], weeklyTarget: 7,
+            longestRun: 19 * 86_400, resetCount: 3, intentID: nil
         ),
     ])
 }
 
-struct Provider: TimelineProvider {
+struct Provider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> DaysEntry {
         .placeholder
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (DaysEntry) -> Void) {
-        let trackers = loadTrackers()
-        completion(trackers.isEmpty ? .placeholder : DaysEntry(date: .now, trackers: trackers))
+    func snapshot(for configuration: SelectTrackerIntent, in context: Context) async -> DaysEntry {
+        let trackers = loadTrackers(selection: configuration.tracker)
+        return trackers.isEmpty ? .placeholder : DaysEntry(date: .now, trackers: trackers)
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<DaysEntry>) -> Void) {
-        let trackers = loadTrackers()
+    func timeline(for configuration: SelectTrackerIntent, in context: Context) async -> Timeline<DaysEntry> {
+        let trackers = loadTrackers(selection: configuration.tracker)
         let now = Date.now
         // Hourly entries so day counts roll over without waking the extension.
         let entries = (0..<24).map { hour in
             DaysEntry(date: Calendar.current.date(byAdding: .hour, value: hour, to: now) ?? now, trackers: trackers)
         }
-        completion(Timeline(entries: entries, policy: .atEnd))
+        return Timeline(entries: entries, policy: .atEnd)
     }
 
-    private func loadTrackers() -> [TrackerSnapshot] {
-        // Match the app: read the app-group store, CloudKit-mirrored when available,
-        // else local-only. Either way the widget only reads.
-        let cloud = ModelConfiguration(groupContainer: .identifier(AppGroup.id), cloudKitDatabase: .automatic)
-        let local = ModelConfiguration(groupContainer: .identifier(AppGroup.id), cloudKitDatabase: .none)
-        guard let container = (try? ModelContainer(for: Tracker.self, Slip.self, CheckIn.self, configurations: cloud))
-            ?? (try? ModelContainer(for: Tracker.self, Slip.self, CheckIn.self, configurations: local)) else {
-            return []
-        }
+    /// All trackers as snapshots, with the configured one (if any) moved to the
+    /// front — the small/lock-screen families show the first, medium the first three.
+    private func loadTrackers(selection: TrackerEntity?) -> [TrackerSnapshot] {
+        guard let container = SharedStore.container() else { return [] }
         let context = ModelContext(container)
-        var descriptor = FetchDescriptor<Tracker>(sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)])
-        descriptor.fetchLimit = 3
-        let trackers = (try? context.fetch(descriptor)) ?? []
+        let descriptor = FetchDescriptor<Tracker>(sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)])
+        var trackers = (try? context.fetch(descriptor)) ?? []
+        if let selectedID = selection?.id,
+           let index = trackers.firstIndex(where: { $0.intentID == selectedID }) {
+            trackers.insert(trackers.remove(at: index), at: 0)
+        }
         return trackers.map { tracker in
             if tracker.mode == .build {
-                let stats = StreakEngine.stats(for: tracker)
-                let unit = stats.currentUnits == 1 ? stats.unitSingular : stats.unitPlural
-                let subtitle = stats.isDaily
-                    ? (stats.checkedToday ? "done today ✓" : "not yet today")
-                    : "this week \(stats.thisWeekCount)/\(stats.weeklyTarget)"
                 return TrackerSnapshot(
                     name: tracker.name, iconName: tracker.iconName, colorName: tracker.colorName,
                     mode: .build, currentRunStart: tracker.currentRunStart,
-                    buildValue: "\(stats.currentUnits)", buildUnit: unit, buildSubtitle: subtitle,
-                    longestRun: Double(stats.longestUnits) * 86_400, resetCount: stats.restartCount
+                    checkInDays: tracker.effectiveCheckedDays(), weeklyTarget: tracker.weeklyTarget,
+                    longestRun: 0, resetCount: 0, intentID: tracker.intentID
                 )
             }
             let stats = TrackerStats.of(tracker)
             return TrackerSnapshot(
                 name: tracker.name, iconName: tracker.iconName, colorName: tracker.colorName,
                 mode: tracker.mode, currentRunStart: tracker.currentRunStart,
-                buildValue: nil, buildUnit: nil, buildSubtitle: nil,
-                longestRun: stats.longestRun, resetCount: stats.resetCount
+                checkInDays: [], weeklyTarget: 7,
+                longestRun: stats.longestRun, resetCount: stats.resetCount,
+                intentID: tracker.intentID
             )
         }
     }
@@ -103,11 +118,11 @@ struct BreakAndBuildWidget: Widget {
     let kind = "BreakAndBuildWidget"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: Provider()) { entry in
+        AppIntentConfiguration(kind: kind, intent: SelectTrackerIntent.self, provider: Provider()) { entry in
             BreakAndBuildWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("Break & Build")
-        .description("Your streaks, always in sight.")
+        .description("Your streaks, always in sight. Edit the widget to pick a tracker.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
@@ -143,6 +158,27 @@ struct BreakAndBuildWidgetEntryView: View {
     }
 }
 
+/// Tappable check-in circle for build trackers — the whole point of the
+/// interactive widget: log today without opening the app.
+struct WidgetCheckButton: View {
+    let tracker: TrackerSnapshot
+    let asOf: Date
+    var size: CGFloat = 26
+
+    var body: some View {
+        if tracker.mode == .build, let intentID = tracker.intentID {
+            let tint = TrackerPalette.color(named: tracker.colorName)
+            let done = tracker.isCheckedToday(asOf: asOf)
+            Button(intent: ToggleCheckInIntent(trackerID: intentID)) {
+                Image(systemName: done ? "checkmark.circle.fill" : "circle.dashed")
+                    .font(.system(size: size, weight: .medium))
+                    .foregroundStyle(done ? AnyShapeStyle(tint.gradient) : AnyShapeStyle(Color.secondary.opacity(0.6)))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
 struct SmallWidgetView: View {
     let tracker: TrackerSnapshot
     let asOf: Date
@@ -152,11 +188,15 @@ struct SmallWidgetView: View {
         let display = tracker.display(asOf: asOf)
 
         VStack(alignment: .leading, spacing: 2) {
-            Image(systemName: tracker.iconName)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(tint.gradient, in: Circle())
+            HStack(alignment: .top) {
+                Image(systemName: tracker.iconName)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 30, height: 30)
+                    .background(tint.gradient, in: Circle())
+                Spacer(minLength: 0)
+                WidgetCheckButton(tracker: tracker, asOf: asOf)
+            }
             Spacer(minLength: 4)
             Text(display.value)
                 .font(.system(size: 42, weight: .bold, design: .rounded))
@@ -216,6 +256,7 @@ struct MediumColumnView: View {
                 .font(.caption.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+            WidgetCheckButton(tracker: tracker, asOf: asOf, size: 20)
         }
         .frame(maxWidth: .infinity)
     }
@@ -258,7 +299,7 @@ struct RectangularWidgetView: View {
                 .font(.system(.title2, design: .rounded, weight: .bold))
                 .monospacedDigit()
             Group {
-                if let subtitle = tracker.buildSubtitle {
+                if let subtitle = tracker.buildSubtitle(asOf: asOf) {
                     Text(subtitle)
                 } else if tracker.resetCount > 0 {
                     Text("longest \(RunFormat.compact(tracker.longestRun))")

@@ -23,9 +23,23 @@ final class Tracker {
     var sortOrder: Int = 0
     /// Highest milestone (in days) already celebrated for the current run.
     var lastCelebratedMilestoneDays: Int = 0
+    /// Highest milestone (in days) EVER reached — the trophy shelf's permanent
+    /// record. Unlike `lastCelebratedMilestoneDays`, this is never reset on a slip.
+    var bestMilestoneDays: Int = 0
     /// Build mode only: how many check-in days per week keep the streak alive.
     /// 7 = every day; anything lower switches the streak to weeks achieved.
     var weeklyTarget: Int = 7
+    /// The Momentum (paid): the user's deeper reason, resurfaced at hard moments.
+    var whyText: String = ""
+    /// The Momentum (paid): urges ridden out without slipping.
+    var urgesRidden: Int = 0
+    /// Grace (daily build trackers only): earned streak-protection tokens. Never
+    /// applies to break trackers — a "free pass" on quitting could rationalize a relapse.
+    var graceBalance: Int = 0
+    /// Lifetime grace tokens granted, so earning is idempotent across reconciles.
+    var graceGranted: Int = 0
+    /// Day-starts that a spent grace token protects — treated as check-ins.
+    var gracedDays: [Date] = []
 
     @Relationship(deleteRule: .cascade, inverse: \Slip.tracker)
     var slips: [Slip] = []
@@ -85,6 +99,41 @@ final class Tracker {
             return false
         }
         checkIns.append(CheckIn(day: today))
+        return true
+    }
+
+    // MARK: - Grace (daily build trackers only)
+
+    /// Only daily build trackers earn/use grace — weekly targets already forgive
+    /// rest days, and break trackers must never get a sanctioned lapse.
+    var supportsGrace: Bool { mode == .build && weeklyTarget >= 7 }
+
+    /// Check-ins including days protected by a spent token — the input to StreakEngine.
+    func effectiveCheckedDays(calendar: Calendar = .current) -> Set<Date> {
+        checkedDays(calendar: calendar).union(gracedDays.map { calendar.startOfDay(for: $0) })
+    }
+
+    /// Earn one token per 7 check-ins (an "objective": a week of showing up).
+    /// Idempotent — `graceGranted` guards against re-granting, and undoing a
+    /// check-in never claws a token back. Capped so they stay scarce.
+    func reconcileGrace() {
+        guard supportsGrace else { return }
+        let earned = checkIns.count / 7
+        if earned > graceGranted {
+            graceBalance = min(3, graceBalance + (earned - graceGranted))
+            graceGranted = earned
+        }
+    }
+
+    /// Spends a token to protect `day`. Returns true on success.
+    @discardableResult
+    func spendGrace(on day: Date, calendar: Calendar = .current) -> Bool {
+        let start = calendar.startOfDay(for: day)
+        guard graceBalance > 0, !gracedDays.contains(where: { calendar.startOfDay(for: $0) == start }) else {
+            return false
+        }
+        gracedDays.append(start)
+        graceBalance -= 1
         return true
     }
 }

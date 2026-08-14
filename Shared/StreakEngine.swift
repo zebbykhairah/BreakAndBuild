@@ -63,8 +63,24 @@ enum StreakEngine {
 
     static func stats(for tracker: Tracker, asOf now: Date = .now,
                       calendar: Calendar = .current) -> BuildStats {
-        stats(checkedDays: tracker.checkedDays(calendar: calendar),
+        stats(checkedDays: tracker.effectiveCheckedDays(calendar: calendar),
               weeklyTarget: tracker.weeklyTarget, asOf: now, calendar: calendar)
+    }
+
+    /// For a daily build tracker: yesterday's date if it's a single missing day that
+    /// just broke an otherwise-live chain — the one gap a grace token can bridge.
+    /// Returns nil when the streak is intact, the gap is larger than one day, or grace
+    /// doesn't apply. (Weekly targets and break trackers never qualify.)
+    static func recoverableMissDay(for tracker: Tracker, asOf now: Date = .now,
+                                   calendar: Calendar = .current) -> Date? {
+        guard tracker.supportsGrace else { return nil }
+        let today = calendar.startOfDay(for: now)
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
+              let dayBefore = calendar.date(byAdding: .day, value: -2, to: today) else { return nil }
+        let effective = tracker.effectiveCheckedDays(calendar: calendar)
+        // Offer only when yesterday is the lone missing day after a real chain.
+        guard !effective.contains(yesterday), effective.contains(dayBefore) else { return nil }
+        return yesterday
     }
 
     static func stats(checkedDays: Set<Date>, weeklyTarget: Int, asOf now: Date = .now,

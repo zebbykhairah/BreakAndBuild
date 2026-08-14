@@ -8,9 +8,11 @@ Break & Build tracks two kinds of change: habits you're **breaking** (days since
 
 Every tracker is either a **Break** (break a habit) or a **Build** (build a habit), chosen when you create it. In code this is `TrackerMode.break` / `.build` on the `Tracker` model. The home screen splits them into two sections: **Breakin' Bad** and **Buildin' Good**. All wording flips to match the mode — a *slip* vs a *missed day*, a *run* vs a *streak*, "days since sugar" vs "days of reading." Mode-dependent copy lives in one place: `Shared/ModeCopy.swift`.
 
-**Break trackers** are pure time-since counters: the clock runs until you log a slip.
+**Break trackers** are pure time-since counters: the clock runs until you log a slip. They also get a daily **"Still standing today"** win tap (a `CheckIn` that's purely a positive daily ritual — it does *not* touch the days-since count) so a passive counter has a reason to open every day. An opt-in **8 pm "daily win" reminder** (`ReminderScheduler`, toggle in `RemindersSettingsView`) nudges it.
 
 **Build trackers** run on **daily check-ins**: tap the circle on the home card (or the button on the detail screen) when you show up; tap again to undo. Each tracker has a **weekly target** — "Every day" counts consecutive checked days, while "N days a week" counts consecutive weeks that hit N check-ins, so rest days never break the streak. The current week stays alive as long as the target is still reachable. All streak math is derived purely from check-in history in `Shared/StreakEngine.swift` (current chain, longest, restarts, average, completed segments for the trend bars); logging a "miss" is an annotation that feeds the story and insights, not the counter. Backdating a new build tracker credits check-ins from the start date through yesterday.
+
+**Grace tokens** are *earned* streak protection, and deliberately **build-only** (a "free pass" would rationalize a relapse on a break habit — so break trackers never get one). A **daily** build tracker earns one token per 7 check-ins (`Tracker.reconcileGrace`, capped at 3), and when a single missed day breaks an otherwise-live streak (`StreakEngine.recoverableMissDay`), a "Protect my streak" card spends a token to graced-bridge yesterday (`Tracker.gracedDays`, folded into `effectiveCheckedDays`). Weekly targets already forgive rest days, so they don't use grace.
 
 ## Product principles
 
@@ -45,6 +47,10 @@ xcodebuild -project BreakAndBuild.xcodeproj -scheme BreakAndBuild \
 
 The `BreakAndBuildWidgetExtension` target ships home-screen widgets (small: first counter; medium: up to three counters) and lock-screen widgets (circular and rectangular). Data is shared through the `group.com.zebbykhairah.BreakAndBuild` app group — both the app and the widget read the same SwiftData store, and the app calls `WidgetCenter.reloadAllTimelines()` after every change.
 
+Home-screen widgets are **interactive** for build trackers: the check-in circle is a real button (`Button(intent:)` + `ToggleCheckInIntent` in `Shared/CheckInIntent.swift`) that logs or undoes today's check-in directly from the home screen — no app launch. The intent addresses the tracker by its encoded `PersistentIdentifier`, writes to the shared store (`Shared/SharedStore.swift`), and reloads timelines. Lock-screen families stay read-only (iOS doesn't support interactive accessories).
+
+Widgets are also **configurable**: long-press → **Edit Widget** → pick which tracker leads (`SelectTrackerIntent` + `TrackerEntity` in `Shared/TrackerEntity.swift`, via `AppIntentConfiguration`). The chosen tracker fills the small and lock-screen families and goes first on the medium; with no choice, sort order applies.
+
 To add one in the simulator or on a device: long-press the home screen → **Edit** → **Add Widget** → search "Break & Build". Lock-screen widgets are added from the lock-screen customizer.
 
 ## Insights
@@ -59,6 +65,40 @@ fallback to a local-only store when iCloud isn't available. The model is CloudKi
 by construction (defaults on every attribute, optional to-one relationships with inverses,
 no unique constraints). Turning sync on requires a paid Apple Developer account and a few
 one-time Xcode/CloudKit steps — see **`ICLOUD_SETUP.md`**.
+
+## The Momentum (paid tier)
+
+"The Momentum" is the paid tier — positioned as a coach that helps you *change*, not a
+capacity unlock. It's gated by the `Momentum` entitlement (`Support/Momentum.swift`,
+UserDefaults-backed with a StoreKit seam), presented via `MomentumPaywallView`. Three pillars:
+
+- **Your Why** — `Tracker.whyText`, captured in the add flow and editable on the detail
+  screen; resurfaced inside the urge flow at the moment of temptation.
+- **Ride It Out** — `UrgeSupportView`, an in-the-moment flow (breathe → remember your why →
+  what's at stake → ride it out / log honestly). Riding it out increments `Tracker.urgesRidden`.
+- **Momentum Reflections** — `InsightCoach` generates a warm, personal reflection from the
+  tracker's data. It uses Apple's **on-device Foundation Models** (`import FoundationModels`,
+  guarded by `#available(iOS 26)` + availability check) when Apple Intelligence is present —
+  nothing leaves the device — and falls back to a locally composed reflection otherwise.
+- **Trophy Shelf** *(visual design parked)* — the permanence mechanic is in place:
+  `Tracker.bestMilestoneDays` records the highest milestone *ever* reached and — unlike
+  `lastCelebratedMilestoneDays` — is never reset by a slip, so a slip restarts the counter but never
+  empties the shelf. The badge **artwork is on hold** pending a design direction, so
+  `trophyShelf(tint:)` currently shows a "Coming soon" card (still Momentum-gated).
+
+**Billing (StoreKit 2):** `Momentum` is a real StoreKit 2 store — it loads `Product`s,
+`purchase()` verifies the transaction and finishes it, `restore()` calls `AppStore.sync()`,
+and `isUnlocked` is derived from verified `Transaction.currentEntitlements` and kept live by a
+`Transaction.updates` listener (cached in UserDefaults so gated UI doesn't flash). The paywall
+shows live localized prices, falling back to static ones when products aren't loaded.
+
+`Momentum.storekit` (repo root) is a local StoreKit configuration — lifetime (non-consumable) +
+a "The Momentum" subscription group with yearly (7-day free trial) and monthly — referenced by
+the scheme so **purchases are testable in the simulator when you run from Xcode** (Run ▸ Options ▸
+StoreKit Configuration = `Momentum.storekit`; select it there if Xcode doesn't pick it up
+automatically). For production, create these three product IDs in App Store Connect — the code
+is unchanged. DEBUG launch args: `-momentumUnlocked` / `-momentumLocked`, and
+`-showPaywall` / `-showUrge` / `-showReflection`.
 
 ## Onboarding
 
@@ -80,4 +120,9 @@ Everything for submission lives in `AppStore/`:
 - [x] Daily check-ins + frequency-based streaks (e.g. 4×/week) for Build trackers
 - [x] First-run onboarding + App Store assets
 - [x] iCloud sync via CloudKit (code wired; account setup in `ICLOUD_SETUP.md`)
+- [x] "The Momentum" paid tier: Your Why, urge-support flow, on-device AI reflections
+- [x] Trophy shelf mechanic: permanent `bestMilestoneDays`, Momentum-gated
+- [ ] Trophy shelf visual design (parked — shows "Coming soon" until a direction is chosen)
+- [x] StoreKit 2 billing wired (local `Momentum.storekit` for simulator testing)
+- [ ] Create the three Momentum product IDs in App Store Connect (for production)
 - [ ] Unit tests for `StreakEngine` (weekly math, DST, locale week-start)

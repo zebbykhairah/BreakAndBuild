@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(xcodebuild -version)",
+      "Bash(xcrun --sdk iphonesimulator --show-sdk-version)",
+      "WebSearch",
+      "Bash(git init *)",
+      "Bash(xcodebuild -project /Users/zebbykhairah/DaysSince/DaysSince.xcodeproj -scheme DaysSince -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /Users/zebbykhairah/DaysSince/build build)",
+      "Bash(xcrun simctl *)",
+      "Bash(open -a Simulator)",
+      "Bash(plutil -p /Users/zebbykhairah/DaysSince/build/Build/Products/Debug-iphonesimulator/DaysSince.app/PlugIns/DaysSinceWidgetExtension.appex/Info.plist)",
+      "Bash(codesign -d --entitlements - /Users/zebbykhairah/DaysSince/build/Build/Products/Debug-iphonesimulator/DaysSince.app)",
+      "Bash(codesign -d --entitlements :- /Users/zebbykhairah/DaysSince/build/Build/Products/Debug-iphonesimulator/DaysSince.app)",
+      "Bash(codesign -d --entitlements :- /Users/zebbykhairah/DaysSince/build/Build/Products/Debug-iphonesimulator/DaysSince.app/PlugIns/DaysSinceWidgetExtension.appex)",
+      "Bash(ps -p 29732 -o pid,etime,comm)",
+      "Bash(xcodebuild -project BreakAndBuild.xcodeproj -scheme BreakAndBuild -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build build)"
+    ]
+  }
+}

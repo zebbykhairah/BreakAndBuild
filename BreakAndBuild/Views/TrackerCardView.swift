@@ -4,10 +4,19 @@ struct TrackerCardView: View {
     let tracker: Tracker
 
     var body: some View {
-        let tint = TrackerPalette.color(named: tracker.colorName)
-        let display = display()
+        // Re-render on a periodic schedule so the day/hour/minute count stays fresh
+        // as time passes — and when the app returns to the foreground — instead of
+        // freezing at whatever it was when the card first appeared.
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            card(asOf: context.date)
+        }
+    }
 
-        HStack(spacing: 14) {
+    private func card(asOf now: Date) -> some View {
+        let tint = TrackerPalette.color(named: tracker.colorName)
+        let display = display(asOf: now)
+
+        return HStack(spacing: 14) {
             Image(systemName: tracker.iconName)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.white)
@@ -31,12 +40,13 @@ struct TrackerCardView: View {
                     .font(.system(size: 34, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(tint)
+                    .contentTransition(.numericText())
                 Text(display.unit)
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(.secondary)
             }
-            // Leave room for the check-in circle overlaid by the home screen.
-            .padding(.trailing, tracker.mode == .build ? 46 : 0)
+            // Leave room for the check-in / daily-win circle overlaid by the home screen.
+            .padding(.trailing, 46)
         }
         .padding(16)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -46,13 +56,13 @@ struct TrackerCardView: View {
         )
     }
 
-    private func display() -> (value: String, unit: String, subtitle: String) {
+    private func display(asOf now: Date) -> (value: String, unit: String, subtitle: String) {
         if tracker.mode == .build {
-            let stats = StreakEngine.stats(for: tracker)
+            let stats = StreakEngine.stats(for: tracker, asOf: now)
             let unit = stats.currentUnits == 1 ? stats.unitSingular : stats.unitPlural
             return ("\(stats.currentUnits)", unit, buildSubtitle(stats))
         }
-        let stats = TrackerStats.of(tracker)
+        let stats = TrackerStats.of(tracker, asOf: now)
         let primary = RunFormat.primary(stats.currentRun)
         return (primary.value, primary.unit, breakSubtitle(stats))
     }

@@ -12,6 +12,8 @@ struct AddTrackerView: View {
     @State private var colorName = "teal"
     @State private var lastOccurrence = Date.now
     @State private var weeklyTarget = 7
+    @State private var whyText = ""
+    @State private var showingPaywall = false
 
     var body: some View {
         NavigationStack {
@@ -93,6 +95,34 @@ struct AddTrackerView: View {
                     .padding(.vertical, 4)
                 }
 
+                Section {
+                    if Momentum.shared.isUnlocked {
+                        TextField("The reason that pulls you through…", text: $whyText, axis: .vertical)
+                            .lineLimit(2...4)
+                    } else {
+                        Button {
+                            showingPaywall = true
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "heart.text.square.fill").foregroundStyle(.pink)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Add your why").foregroundStyle(.primary)
+                                    Text("Resurfaced when the urge hits")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "lock.fill").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Your why")
+                } footer: {
+                    Text(Momentum.shared.isUnlocked
+                         ? "The Momentum resurfaces this at your riskiest moments."
+                         : "Part of The Momentum.")
+                }
+
                 if mode == .build {
                     Section {
                         Picker("Goal", selection: $weeklyTarget) {
@@ -134,6 +164,7 @@ struct AddTrackerView: View {
                 iconName = "leaf.fill"
                 colorName = "teal"
             }
+            .sheet(isPresented: $showingPaywall) { MomentumPaywallView() }
         }
     }
 
@@ -152,6 +183,7 @@ struct AddTrackerView: View {
             sortOrder: count
         )
         context.insert(tracker)
+        tracker.whyText = whyText.trimmingCharacters(in: .whitespacesAndNewlines)
         if mode == .build {
             tracker.weeklyTarget = weeklyTarget
             backfillCheckIns(for: tracker)

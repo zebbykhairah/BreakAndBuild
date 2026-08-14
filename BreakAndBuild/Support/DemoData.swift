@@ -7,6 +7,10 @@ enum LaunchFlags {
     static var openFirstTracker: Bool { CommandLine.arguments.contains("-openFirstTracker") }
     static var openBuild: Bool { CommandLine.arguments.contains("-openBuildTracker") }
     static var showOnboarding: Bool { CommandLine.arguments.contains("-showOnboarding") }
+    static var showPaywall: Bool { CommandLine.arguments.contains("-showPaywall") }
+    static var showUrge: Bool { CommandLine.arguments.contains("-showUrge") }
+    static var showReflection: Bool { CommandLine.arguments.contains("-showReflection") }
+    static var openGrace: Bool { CommandLine.arguments.contains("-openGrace") }
 }
 
 @MainActor
@@ -32,6 +36,10 @@ enum DemoData {
             (16, "Stress", "😖", "Deadline week"),
             (15, "Social", "🙂", "Wedding weekend. Worth it, honestly."),
         ])
+        sugar.whyText = "I don't want to feel controlled by cravings anymore — and I want my kids to see me choose better."
+        // An earlier run once cleared a month — the trophy stays even though the
+        // current run is shorter, demonstrating that trophies are permanent.
+        sugar.bestMilestoneDays = 30
 
         // Build tracker, 4×/week: an older 3-week segment, a failed week, and a
         // live 4-week chain with this week in progress.
@@ -42,6 +50,8 @@ enum DemoData {
         seedWeeklyCheckIns(for: workout, target: 4, calendar: calendar, now: now)
         workout.recordSlip(trigger: "Tired", mood: "😔", note: "That week everything piled up",
                            at: now.addingTimeInterval(-33 * day), runLength: 3 * 7 * day)
+        workout.whyText = "Strong body, clearer head. I want to be someone who shows up for himself."
+        workout.urgesRidden = 3
 
         // Break tracker.
         let scrolling = Tracker(name: "Doomscrolling", iconName: "iphone", colorName: "indigo", mode: .`break`,
@@ -58,11 +68,16 @@ enum DemoData {
                               lastOccurrence: now.addingTimeInterval(-16 * day), sortOrder: 3)
         context.insert(reading)
         let todayStart = calendar.startOfDay(for: now)
-        for offset in 1...16 {
+        // Checked the last 16 days EXCEPT yesterday — a fresh single-day gap that a
+        // grace token can save (offsets 2…17; offset 1 = yesterday, deliberately missing).
+        for offset in 2...17 {
             if let d = calendar.date(byAdding: .day, value: -offset, to: todayStart) {
                 reading.checkIns.append(CheckIn(day: d))
             }
         }
+        reading.whyText = "Trade the endless scroll for something that actually fills me up."
+        reading.reconcileGrace()
+        workout.reconcileGrace()
 
         try? context.save()
     }

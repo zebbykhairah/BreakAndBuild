@@ -10,6 +10,15 @@ struct TrackerDetailView: View {
     @State private var showingSlipSheet = false
     @State private var confirmingDelete = false
     @State private var celebrating: Milestone?
+    @State private var showingUrge = false
+    @State private var showingPaywall = false
+    @State private var editingWhy = false
+    @State private var whyDraft = ""
+    @State private var reflection: String?
+    @State private var isReflecting = false
+    @State private var didDebugPresent = false
+
+    private var momentum: Momentum { .shared }
 
     var body: some View {
         let tint = TrackerPalette.color(named: tracker.colorName)
@@ -18,8 +27,11 @@ struct TrackerDetailView: View {
             VStack(spacing: 16) {
                 heroCard(tint: tint)
                 checkInSection(tint: tint)
+                graceCard(tint: tint)
                 statsRow
+                momentumCard(tint: tint)
                 milestoneCard(tint: tint)
+                trophyShelf(tint: tint)
                 insightsSection(tint: tint)
                 trendSection(tint: tint)
                 slipButton(tint: tint)
@@ -39,7 +51,18 @@ struct TrackerDetailView: View {
                 .transition(.opacity)
             }
         }
-        .onAppear { checkForNewMilestone() }
+        .onAppear {
+            tracker.reconcileGrace()
+            checkForNewMilestone()
+            #if DEBUG
+            if !didDebugPresent {
+                didDebugPresent = true
+                if LaunchFlags.showPaywall { showingPaywall = true }
+                if LaunchFlags.showUrge { showingUrge = true }
+                if LaunchFlags.showReflection { generateReflection() }
+            }
+            #endif
+        }
         .navigationTitle(tracker.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -58,6 +81,13 @@ struct TrackerDetailView: View {
         .sheet(isPresented: $showingSlipSheet) {
             SlipCaptureView(tracker: tracker)
         }
+        .sheet(isPresented: $showingUrge) {
+            UrgeSupportView(tracker: tracker) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showingSlipSheet = true }
+            }
+        }
+        .sheet(isPresented: $showingPaywall) { MomentumPaywallView() }
+        .sheet(isPresented: $editingWhy) { whyEditor }
         .confirmationDialog("Delete \(tracker.name)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete counter and its history", role: .destructive) {
                 let target = tracker
@@ -139,20 +169,24 @@ struct TrackerDetailView: View {
         )
     }
 
-    @ViewBuilder
     private func checkInSection(tint: Color) -> some View {
-        if tracker.mode == .build {
-            let done = tracker.isCheckedToday
+        let done = tracker.isCheckedToday
+        let isBuild = tracker.mode == .build
+        return VStack(spacing: 6) {
             Button {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                     _ = tracker.toggleCheckInToday()
                 }
                 WidgetCenter.shared.reloadAllTimelines()
                 ReminderScheduler.reschedule(context: context)
-                checkForNewMilestone()
+                if isBuild {
+                    tracker.reconcileGrace()
+                    checkForNewMilestone()
+                }
             } label: {
-                Label(done ? "Done today — tap to undo" : "I showed up today",
-                      systemImage: done ? "checkmark.circle.fill" : "checkmark.circle")
+                Label(checkInTitle(done: done, isBuild: isBuild),
+                      systemImage: done ? (isBuild ? "checkmark.circle.fill" : "checkmark.seal.fill")
+                                        : (isBuild ? "checkmark.circle" : "checkmark.seal"))
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
@@ -160,6 +194,74 @@ struct TrackerDetailView: View {
             .buttonStyle(.borderedProminent)
             .tint(done ? Color(.systemGray5) : tint)
             .foregroundStyle(done ? AnyShapeStyle(.secondary) : AnyShapeStyle(.white))
+
+            if !isBuild {
+                Text(done ? "Another day you chose yourself." : "Bank today's win — 30 seconds, and it's yours.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+        }
+    }
+
+    private func checkInTitle(done: Bool, isBuild: Bool) -> String {
+        if isBuild { return done ? "Done today — tap to undo" : "I showed up today" }
+        return done ? "Still standing today — tap to undo" : "Still standing today"
+    }
+
+    // MARK: - Grace (earned streak protection; daily build trackers only)
+
+    @ViewBuilder
+    private func graceCard(tint: Color) -> some View {
+        if tracker.supportsGrace {
+            if let missDay = StreakEngine.recoverableMissDay(for: tracker), tracker.graceBalance > 0 {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "shield.lefthalf.filled")
+                            .font(.title3).foregroundStyle(tint)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("You missed yesterday").font(.subheadline.weight(.semibold))
+                            Text("Use a grace token to keep this streak alive — you earned it.")
+                                .font(.caption).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    Button {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                            _ = tracker.spendGrace(on: missDay)
+                        }
+                        WidgetCenter.shared.reloadAllTimelines()
+                        ReminderScheduler.reschedule(context: context)
+                        checkForNewMilestone()
+                    } label: {
+                        Label("Protect my streak · \(tracker.graceBalance) grace token\(tracker.graceBalance == 1 ? "" : "s") left",
+                              systemImage: "shield.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(tint)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(tint.opacity(0.3), lineWidth: 1))
+            } else {
+                HStack(spacing: 10) {
+                    Image(systemName: "shield.lefthalf.filled").foregroundStyle(tint)
+                    Text(tracker.graceBalance == 0
+                         ? "No grace tokens yet — earn one every 7 check-ins to protect a missed day."
+                         : "\(tracker.graceBalance) grace token\(tracker.graceBalance == 1 ? "" : "s") banked · saves your streak if you miss a day.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
         }
     }
 
@@ -289,6 +391,18 @@ struct TrackerDetailView: View {
     private func slipButton(tint: Color) -> some View {
         VStack(spacing: 8) {
             Button {
+                if momentum.isUnlocked { showingUrge = true } else { showingPaywall = true }
+            } label: {
+                Label("Feeling the urge? Ride it out",
+                      systemImage: momentum.isUnlocked ? "wind" : "lock.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
+            }
+            .buttonStyle(.bordered)
+            .tint(momentum.isUnlocked ? tint : .secondary)
+
+            Button {
                 showingSlipSheet = true
             } label: {
                 Label(tracker.mode.resetButtonLabel, systemImage: "arrow.counterclockwise")
@@ -305,6 +419,145 @@ struct TrackerDetailView: View {
                 .multilineTextAlignment(.center)
         }
         .padding(.top, 4)
+    }
+
+    // MARK: - The Momentum (paid)
+
+    @ViewBuilder
+    private func momentumCard(tint: Color) -> some View {
+        if momentum.isUnlocked {
+            VStack(alignment: .leading, spacing: 14) {
+                Button {
+                    whyDraft = tracker.whyText
+                    editingWhy = true
+                } label: {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "heart.text.square.fill")
+                            .font(.title3).foregroundStyle(.pink)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Your why").font(.caption).foregroundStyle(.secondary)
+                            Text(tracker.whyText.isEmpty ? "Add the reason you started" : "\u{201C}\(tracker.whyText)\u{201D}")
+                                .font(.subheadline)
+                                .foregroundStyle(tracker.whyText.isEmpty ? .secondary : .primary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "pencil").font(.caption).foregroundStyle(.tertiary)
+                    }
+                }
+                .buttonStyle(.plain)
+
+                Divider()
+
+                if let reflection {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "sparkles").foregroundStyle(tint)
+                        Text(reflection).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button { generateReflection() } label: {
+                        Label("Reflect again", systemImage: "arrow.clockwise").font(.caption)
+                    }
+                } else {
+                    Button { generateReflection() } label: {
+                        HStack(spacing: 6) {
+                            if isReflecting { ProgressView().controlSize(.small) }
+                            else { Image(systemName: "sparkles") }
+                            Text(isReflecting ? "Reflecting…" : "Reflect with Momentum")
+                        }
+                        .font(.subheadline.weight(.medium))
+                    }
+                    .disabled(isReflecting)
+                }
+
+                Text(InsightCoach.appleIntelligenceAvailable
+                     ? "Generated privately on your device with Apple Intelligence."
+                     : "Generated privately on your device.")
+                    .font(.caption2).foregroundStyle(.tertiary)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        } else {
+            Button { showingPaywall = true } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "bolt.heart.fill")
+                        .font(.title2)
+                        .foregroundStyle(LinearGradient(colors: [tint, tint.opacity(0.6)],
+                                                        startPoint: .top, endPoint: .bottom))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Unlock The Momentum").font(.headline).foregroundStyle(.primary)
+                        Text("Your why, urge support, private reflections, and a trophy shelf.")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(tint.opacity(0.25), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var whyEditor: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("The reason that pulls you through…", text: $whyDraft, axis: .vertical)
+                        .lineLimit(3...6)
+                } header: {
+                    Text("Your why")
+                } footer: {
+                    Text("The Momentum resurfaces this when you're most at risk — and when you tap \u{201C}Ride it out.\u{201D}")
+                }
+            }
+            .navigationTitle("Your why")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { editingWhy = false } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        tracker.whyText = whyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                        editingWhy = false
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
+    // MARK: - Trophy shelf (The Momentum) — visual design parked; "Coming soon" placeholder.
+    // The permanence mechanic (`Tracker.bestMilestoneDays`) still records progress so a
+    // future design can render it. Old badge art removed pending a new direction.
+
+    @ViewBuilder
+    private func trophyShelf(tint: Color) -> some View {
+        if momentum.isUnlocked {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Trophies").font(.headline)
+                VStack(spacing: 8) {
+                    Image(systemName: "trophy").font(.system(size: 30)).foregroundStyle(.secondary)
+                    Text("Coming soon").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+    }
+
+    private func generateReflection() {
+        isReflecting = true
+        Task {
+            let text = await InsightCoach.reflection(for: tracker)
+            reflection = text
+            isReflecting = false
+        }
     }
 
     private var historySection: some View {
@@ -337,6 +590,10 @@ struct TrackerDetailView: View {
     private func checkForNewMilestone() {
         let reached = Milestone.reached(inRunOf: currentSpan)
         let reachedDays = reached?.days ?? 0
+        // Permanent trophy record — the peak survives every slip.
+        if reachedDays > tracker.bestMilestoneDays {
+            tracker.bestMilestoneDays = reachedDays
+        }
         if reachedDays < tracker.lastCelebratedMilestoneDays {
             // The streak shrank (a build chain broke without an annotation):
             // resync quietly so future milestones fire correctly.

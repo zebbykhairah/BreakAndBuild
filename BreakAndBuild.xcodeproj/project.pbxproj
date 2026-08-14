@@ -37,6 +37,10 @@
 /* Begin PBXFileReference section */
 		DA0000000000000000000004 /* BreakAndBuild.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BreakAndBuild.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DA0000000000000000000014 /* BreakAndBuildWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BreakAndBuildWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		E08B70F5302D52E1008A5A79 /* Momentum.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Momentum.storekit; sourceTree = "<group>"; };
+		E08B70F6302D54A5008A5A79 /* Momentum.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Momentum.storekit; sourceTree = "<group>"; };
+		E08B70F7302D5617008A5A79 /* Momentum.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Momentum.storekit; sourceTree = "<group>"; };
+		E08B70F8302D56AD008A5A79 /* Momentum.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Momentum.storekit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -101,6 +105,10 @@
 		DA0000000000000000000002 = {
 			isa = PBXGroup;
 			children = (
+				E08B70F5302D52E1008A5A79 /* Momentum.storekit */,
+				E08B70F6302D54A5008A5A79 /* Momentum.storekit */,
+				E08B70F7302D5617008A5A79 /* Momentum.storekit */,
+				E08B70F8302D56AD008A5A79 /* Momentum.storekit */,
 				DA0000000000000000000005 /* BreakAndBuild */,
 				DA0000000000000000000010 /* Shared */,
 				DA0000000000000000000011 /* BreakAndBuildWidget */,

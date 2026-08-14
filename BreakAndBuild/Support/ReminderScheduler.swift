@@ -8,9 +8,11 @@ import UserNotifications
 enum ReminderScheduler {
     static let milestonesKey = "reminders.milestones"
     static let nudgesKey = "reminders.nudges"
+    static let dailyWinKey = "reminders.dailyWin"
 
     static var milestonesEnabled: Bool { UserDefaults.standard.bool(forKey: milestonesKey) }
     static var nudgesEnabled: Bool { UserDefaults.standard.bool(forKey: nudgesKey) }
+    static var dailyWinEnabled: Bool { UserDefaults.standard.bool(forKey: dailyWinKey) }
 
     static func requestAuthorization() async -> Bool {
         let center = UNUserNotificationCenter.current()
@@ -28,13 +30,34 @@ enum ReminderScheduler {
     static func reschedule(context: ModelContext) {
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
-        guard milestonesEnabled || nudgesEnabled else { return }
+        guard milestonesEnabled || nudgesEnabled || dailyWinEnabled else { return }
+
+        if dailyWinEnabled { scheduleDailyWin(center: center) }
 
         let trackers = (try? context.fetch(FetchDescriptor<Tracker>())) ?? []
         for tracker in trackers {
             if milestonesEnabled { scheduleMilestones(for: tracker, center: center) }
             if nudgesEnabled { scheduleRiskNudge(for: tracker, center: center) }
         }
+    }
+
+    /// One warm evening nudge (8 pm) inviting the daily win tap — the beat that
+    /// gives passive break counters a reason to open the app every day.
+    private static func scheduleDailyWin(center: UNUserNotificationCenter) {
+        var components = DateComponents()
+        components.hour = 20
+        components.minute = 0
+
+        let content = UNMutableNotificationContent()
+        content.title = "Still standing?"
+        content.body = "Take 30 seconds to bank today's win."
+        content.sound = .default
+
+        center.add(UNNotificationRequest(
+            identifier: "dailyWin",
+            content: content,
+            trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+        ))
     }
 
     private static func scheduleMilestones(for tracker: Tracker, center: UNUserNotificationCenter) {

@@ -1,0 +1,94 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "6F1B2A70",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "49.99",
+      "familyShareable" : false,
+      "internalID" : "3E5B9A21-4C7D-4E8F-9A1B-2C3D4E5F6001",
+      "localizations" : [
+        {
+          "description" : "Everything in The Momentum, yours forever.",
+          "displayName" : "The Momentum — Lifetime",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.zebbykhairah.BreakAndBuild.momentum.lifetime",
+      "referenceName" : "Momentum Lifetime",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storeKitErrors" : [ ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21C0FFEE",
+      "localizations" : [ ],
+      "name" : "The Momentum",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [ ],
+          "codeOffers" : [ ],
+          "displayPrice" : "24.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "3E5B9A21-4C7D-4E8F-9A1B-2C3D4E5F6002",
+          "introductoryOffer" : {
+            "internalID" : "3E5B9A21-4C7D-4E8F-9A1B-2C3D4E5F6003",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1W"
+          },
+          "localizations" : [
+            {
+              "description" : "The Momentum, billed yearly. Includes a 7-day free trial.",
+              "displayName" : "The Momentum — Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.zebbykhairah.BreakAndBuild.momentum.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Momentum Yearly",
+          "subscriptionGroupID" : "21C0FFEE",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [ ],
+          "codeOffers" : [ ],
+          "displayPrice" : "3.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "3E5B9A21-4C7D-4E8F-9A1B-2C3D4E5F6004",
+          "localizations" : [
+            {
+              "description" : "The Momentum, billed monthly.",
+              "displayName" : "The Momentum — Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.zebbykhairah.BreakAndBuild.momentum.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Momentum Monthly",
+          "subscriptionGroupID" : "21C0FFEE",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

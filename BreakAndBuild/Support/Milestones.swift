@@ -8,6 +8,22 @@ struct Milestone: Equatable, Identifiable {
     var id: Int { days }
     var seconds: TimeInterval { Double(days) * 86_400 }
 
+    /// Compact label for the trophy shelf.
+    var shortLabel: String {
+        switch days {
+        case 1: "1d"
+        case 3: "3d"
+        case 7: "1w"
+        case 14: "2w"
+        case 30: "1mo"
+        case 60: "2mo"
+        case 90: "90d"
+        case 180: "6mo"
+        case 365: "1y"
+        default: "\(days)d"
+        }
+    }
+
     static let ladder: [Milestone] = [
         .init(days: 1, title: "First day", flourish: "The hardest one is behind you."),
         .init(days: 3, title: "3 days", flourish: "The itch is loudest right now — and you're still here."),

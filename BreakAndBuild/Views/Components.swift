@@ -108,12 +108,33 @@ struct RunTrendView: View {
 /// evokes the theme without being a recognizable character likeness. Pure vector so
 /// it stays crisp at any size and inherits the surrounding foreground tint.
 struct HeisenbergMark: View {
+    // Black porkpie hat + frames — but via `.primary` so it flips to white in dark
+    // mode instead of vanishing — with crystal-blue lenses as the color pop.
+    private let lens = Color(red: 0.29, green: 0.71, blue: 0.90)
+
     var body: some View {
         ZStack {
-            HatAndLensesShape().fill(.secondary, style: FillStyle(eoFill: true))
-            BridgeShape().fill(.secondary)
+            LensInteriorsShape().fill(lens)
+            HatAndLensesShape().fill(.primary, style: FillStyle(eoFill: true))
+            BridgeShape().fill(.primary)
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// Solid discs behind the lens rings, so the frames read as tinted glasses.
+private struct LensInteriorsShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let s = min(rect.width, rect.height)
+        let ox = rect.minX + (rect.width - s) / 2
+        let oy = rect.minY + (rect.height - s) / 2
+        func lens(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) -> CGRect {
+            CGRect(x: ox + (cx - r) * s, y: oy + (cy - r) * s, width: 2 * r * s, height: 2 * r * s)
+        }
+        var path = Path()
+        path.addEllipse(in: lens(0.33, 0.73, 0.10))
+        path.addEllipse(in: lens(0.67, 0.73, 0.10))
+        return path
     }
 }
 
@@ -158,6 +179,62 @@ private struct BridgeShape: Shape {
     }
 }
 
+/// Five stylized "dragon balls" (orange glass spheres with a red star) clustered
+/// 2-over-3, for the "Buildin' Good" section — collecting the set as a build metaphor.
+/// Intentionally a generic star-ball motif, not official Dragon Ball artwork.
+struct DragonBallsMark: View {
+    // Normalized ball centers: back row (higher up) drawn first, front row over it.
+    private let balls: [CGPoint] = [
+        CGPoint(x: 0.36, y: 0.35), CGPoint(x: 0.64, y: 0.35),
+        CGPoint(x: 0.22, y: 0.64), CGPoint(x: 0.50, y: 0.64), CGPoint(x: 0.78, y: 0.64),
+    ]
+
+    var body: some View {
+        Canvas { context, size in
+            let s = min(size.width, size.height)
+            let ox = (size.width - s) / 2
+            let oy = (size.height - s) / 2
+            let r = 0.17 * s
+
+            let light = Color(red: 1.0, green: 0.82, blue: 0.40)
+            let deep = Color(red: 0.93, green: 0.51, blue: 0.05)
+            let rim = Color(red: 0.78, green: 0.38, blue: 0.0)
+            let starColor = Color(red: 0.85, green: 0.16, blue: 0.13)
+
+            for ball in balls {
+                let c = CGPoint(x: ox + ball.x * s, y: oy + ball.y * s)
+                let rect = CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)
+                let circle = Path(ellipseIn: rect)
+
+                context.fill(circle, with: .radialGradient(
+                    Gradient(colors: [light, deep]),
+                    center: CGPoint(x: c.x - 0.28 * r, y: c.y - 0.30 * r),
+                    startRadius: 0, endRadius: 1.15 * r))
+                context.stroke(circle, with: .color(rim.opacity(0.5)), lineWidth: max(0.5, 0.03 * s))
+                context.fill(Self.star(center: c, radius: 0.52 * r), with: .color(starColor))
+
+                let highlight = CGRect(x: c.x - 0.58 * r, y: c.y - 0.64 * r, width: 0.42 * r, height: 0.30 * r)
+                context.fill(Path(ellipseIn: highlight), with: .color(.white.opacity(0.5)))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private static func star(center: CGPoint, radius: CGFloat, points: Int = 5) -> Path {
+        var path = Path()
+        let inner = radius * 0.42
+        for i in 0..<(points * 2) {
+            let rr = i.isMultiple(of: 2) ? radius : inner
+            let angle = -CGFloat.pi / 2 + CGFloat(i) * .pi / CGFloat(points)
+            let pt = CGPoint(x: center.x + rr * CGFloat(cos(Double(angle))),
+                             y: center.y + rr * CGFloat(sin(Double(angle))))
+            if i == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
+        }
+        path.closeSubpath()
+        return path
+    }
+}
+
 /// The tap target of build mode: one tap logs today's check-in, tap again undoes it.
 struct CheckInButton: View {
     let tracker: Tracker
@@ -167,20 +244,26 @@ struct CheckInButton: View {
     var body: some View {
         let tint = TrackerPalette.color(named: tracker.colorName)
         let done = tracker.isCheckedToday
+        // Build = streak check-in (circle); break = daily "still standing" win (seal).
+        let isBuild = tracker.mode == .build
+        let onIcon = isBuild ? "checkmark.circle.fill" : "checkmark.seal.fill"
+        let offIcon = isBuild ? "circle.dashed" : "checkmark.seal"
 
         Button {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                 _ = tracker.toggleCheckInToday()
             }
+            tracker.reconcileGrace()
             WidgetCenter.shared.reloadAllTimelines()
             ReminderScheduler.reschedule(context: context)
         } label: {
-            Image(systemName: done ? "checkmark.circle.fill" : "circle.dashed")
+            Image(systemName: done ? onIcon : offIcon)
                 .font(.system(size: 30, weight: .medium))
                 .foregroundStyle(done ? AnyShapeStyle(tint.gradient) : AnyShapeStyle(Color.secondary.opacity(0.6)))
                 .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(done ? "Checked in today — tap to undo" : "Check in for today")
+        .accessibilityLabel(done ? "Recorded today — tap to undo"
+                                 : (isBuild ? "Check in for today" : "Bank today's win"))
     }
 }
