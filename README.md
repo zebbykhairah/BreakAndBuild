@@ -23,7 +23,8 @@ Every tracker is either a **Break** (break a habit) or a **Build** (build a habi
 
 ## Tech
 
-- SwiftUI + SwiftData, iOS 17.0+, no dependencies
+- SwiftUI + SwiftData, iOS 17.0+
+- One dependency: [Lottie](https://github.com/airbnb/lottie-ios) (Swift Package, 4.6.x) for the trophy badge animations
 - Xcode 16 or newer (project uses file-system-synchronized groups)
 
 ## Build & run
@@ -80,11 +81,14 @@ UserDefaults-backed with a StoreKit seam), presented via `MomentumPaywallView`. 
   tracker's data. It uses Apple's **on-device Foundation Models** (`import FoundationModels`,
   guarded by `#available(iOS 26)` + availability check) when Apple Intelligence is present —
   nothing leaves the device — and falls back to a locally composed reflection otherwise.
-- **Trophy Shelf** *(visual design parked)* — the permanence mechanic is in place:
-  `Tracker.bestMilestoneDays` records the highest milestone *ever* reached and — unlike
-  `lastCelebratedMilestoneDays` — is never reset by a slip, so a slip restarts the counter but never
-  empties the shelf. The badge **artwork is on hold** pending a design direction, so
-  `trophyShelf(tint:)` currently shows a "Coming soon" card (still Momentum-gated).
+- **Trophy Shelf** — every milestone on the ladder (1 day → 1 year) has an animated Lottie badge
+  (`BreakAndBuild/Assets/d<days>-a-badge.json`, played by `BadgeAnimationView`). The shelf on the
+  detail screen shows all nine slots: earned badges animate and open a detail sheet on tap; the
+  rest are locked, with the next one highlighted. Earned is driven by `Tracker.bestMilestoneDays`,
+  the highest milestone *ever* reached — unlike `lastCelebratedMilestoneDays` it's never reset by a
+  slip, so a slip restarts the counter but never empties the shelf. Without The Momentum the shelf
+  is a teaser card (with your earned count) that opens the paywall. Under Reduce Motion badges hold
+  a still frame; a milestone with no animation file falls back to an SF Symbol trophy.
 
 **Billing (StoreKit 2):** `Momentum` is a real StoreKit 2 store — it loads `Product`s,
 `purchase()` verifies the transaction and finishes it, `restore()` calls `AppStore.sync()`,
@@ -121,8 +125,9 @@ Everything for submission lives in `AppStore/`:
 - [x] First-run onboarding + App Store assets
 - [x] iCloud sync via CloudKit (code wired; account setup in `ICLOUD_SETUP.md`)
 - [x] "The Momentum" paid tier: Your Why, urge-support flow, on-device AI reflections
-- [x] Trophy shelf mechanic: permanent `bestMilestoneDays`, Momentum-gated
-- [ ] Trophy shelf visual design (parked — shows "Coming soon" until a direction is chosen)
+- [x] Trophy shelf: permanent `bestMilestoneDays`, animated Lottie badges for all nine milestones, Momentum-gated
 - [x] StoreKit 2 billing wired (local `Momentum.storekit` for simulator testing)
 - [ ] Create the three Momentum product IDs in App Store Connect (for production)
+- [x] Release prep: paywall legal links + renewal disclosure, trial eligibility, restore feedback,
+      privacy manifest, `aps-environment`, store listing (`AppStore/METADATA.md`), site updates
 - [ ] Unit tests for `StreakEngine` (weekly math, DST, locale week-start)

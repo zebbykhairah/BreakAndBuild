@@ -18,10 +18,7 @@ struct MomentumPaywallView: View {
                 features
                 plans
                 cta
-                footnote
-                #if DEBUG
-                debugLine
-                #endif
+                legal
             }
             .padding(.horizontal, 22)
             .padding(.bottom, 28)
@@ -109,7 +106,7 @@ struct MomentumPaywallView: View {
                 .foregroundStyle(isOn ? AnyShapeStyle(accent) : AnyShapeStyle(Color.secondary))
             VStack(alignment: .leading, spacing: 2) {
                 Text(plan.title).font(.headline)
-                if let sub = plan.subtitle {
+                if let sub = momentum.subtitle(for: plan) {
                     Text(sub).font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -141,7 +138,7 @@ struct MomentumPaywallView: View {
             } label: {
                 Group {
                     if working { ProgressView().tint(.white) }
-                    else { Text(selected == .annual ? "Start free trial" : "Unlock The Momentum") }
+                    else { Text(selected == .annual && momentum.trialAvailable ? "Start free trial" : "Unlock The Momentum") }
                 }
                 .font(.headline)
                 .frame(maxWidth: .infinity)
@@ -152,34 +149,46 @@ struct MomentumPaywallView: View {
             .disabled(working)
 
             Button("Restore purchase") {
-                Task { await momentum.restore() }
+                working = true
+                Task {
+                    let restored = await momentum.restore()
+                    working = false
+                    if restored { dismiss() }
+                    else { errorMessage = "No previous purchase of The Momentum was found for this Apple ID." }
+                }
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
+            .disabled(working)
         }
         .padding(.top, 4)
     }
 
-    private var footnote: some View {
-        Text("Reflections are generated on your device with Apple Intelligence where available — nothing leaves your phone. Cancel anytime.")
-            .font(.caption2)
-            .foregroundStyle(.tertiary)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 12)
+    /// Auto-renewal disclosure + Terms/Privacy links (App Store Review Guideline 3.1.2).
+    private var legal: some View {
+        VStack(spacing: 10) {
+            Text(renewalDisclosure)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 18) {
+                Link(destination: AppLinks.termsOfUse) { Text("Terms of Use").underline() }
+                Link(destination: AppLinks.privacyPolicy) { Text("Privacy Policy").underline() }
+            }
+            .font(.caption.weight(.semibold))
+            .tint(.primary)
+            Text("Reflections are generated on your device with Apple Intelligence where available — nothing leaves your phone.")
+                .foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.caption2)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 12)
     }
 
-    #if DEBUG
-    // Temporary diagnostic: green = StoreKit config is active and products loaded;
-    // red = no products (config not being applied). Remove before release.
-    private var debugLine: some View {
-        let count = momentum.products.count
-        return Text(count == 0
-                    ? "⚠️ StoreKit: 0 products — config not active"
-                    : "✅ StoreKit: \(count) products loaded")
-            .font(.caption2.monospaced())
-            .foregroundStyle(count == 0 ? .red : .green)
-            .padding(8)
-            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8))
+    private var renewalDisclosure: String {
+        let trial = momentum.trialAvailable
+            ? "The 7-day free trial becomes a paid yearly subscription unless cancelled before it ends. "
+            : ""
+        return "Yearly and monthly plans renew automatically at the price shown unless cancelled at least 24 hours before the end of the current period. \(trial)Payment is charged to your Apple Account. Manage or cancel anytime in Settings › your name › Subscriptions. Lifetime is a one-time purchase."
     }
-    #endif
 }

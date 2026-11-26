@@ -17,6 +17,7 @@ struct TrackerDetailView: View {
     @State private var reflection: String?
     @State private var isReflecting = false
     @State private var didDebugPresent = false
+    @State private var selectedTrophy: Milestone?
 
     private var momentum: Momentum { .shared }
 
@@ -87,6 +88,7 @@ struct TrackerDetailView: View {
             }
         }
         .sheet(isPresented: $showingPaywall) { MomentumPaywallView() }
+        .sheet(item: $selectedTrophy) { trophyDetail($0) }
         .sheet(isPresented: $editingWhy) { whyEditor }
         .confirmationDialog("Delete \(tracker.name)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete counter and its history", role: .destructive) {
@@ -529,26 +531,142 @@ struct TrackerDetailView: View {
         .presentationDetents([.medium])
     }
 
-    // MARK: - Trophy shelf (The Momentum) — visual design parked; "Coming soon" placeholder.
-    // The permanence mechanic (`Tracker.bestMilestoneDays`) still records progress so a
-    // future design can render it. Old badge art removed pending a new direction.
+    // MARK: - Trophy shelf (The Momentum)
+    // Driven by `Tracker.bestMilestoneDays`, the highest milestone ever reached. Unlike
+    // `lastCelebratedMilestoneDays` it is never lowered by a slip, so trophies are permanent.
+
+    private var earnedTrophies: [Milestone] {
+        Milestone.ladder.filter { $0.days <= tracker.bestMilestoneDays }
+    }
 
     @ViewBuilder
     private func trophyShelf(tint: Color) -> some View {
+        let earnedCount = earnedTrophies.count
         if momentum.isUnlocked {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Trophies").font(.headline)
-                VStack(spacing: 8) {
-                    Image(systemName: "trophy").font(.system(size: 30)).foregroundStyle(.secondary)
-                    Text("Coming soon").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            let nextDays = Milestone.ladder.first { $0.days > tracker.bestMilestoneDays }?.days
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Trophies").font(.headline)
+                    Spacer()
+                    Text("\(earnedCount) of \(Milestone.ladder.count)")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.secondary)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
+
+                Text(earnedCount == 0
+                     ? "Your first trophy lands after one day — and it stays, whatever happens."
+                     : tracker.mode.trophyPermanenceLine)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 14) {
+                    ForEach(Milestone.ladder) { milestone in
+                        let earned = milestone.days <= tracker.bestMilestoneDays
+                        if earned {
+                            Button { selectedTrophy = milestone } label: {
+                                trophySlot(milestone, tint: tint) {
+                                    BadgeAnimationView(days: milestone.days, size: 76, tint: tint)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("\(milestone.title) trophy, earned")
+                        } else {
+                            trophySlot(milestone, tint: tint, dimmed: true) {
+                                lockedTrophy(milestone, tint: tint, isNext: milestone.days == nextDays)
+                            }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(milestone.days == nextDays
+                                                ? "\(milestone.title) trophy, up next"
+                                                : "\(milestone.title) trophy, not yet earned")
+                        }
+                    }
+                }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        } else {
+            Button { showingPaywall = true } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "trophy.fill")
+                        .font(.title2)
+                        .foregroundStyle(LinearGradient(colors: [tint, tint.opacity(0.6)],
+                                                        startPoint: .top, endPoint: .bottom))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Trophy shelf").font(.headline).foregroundStyle(.primary)
+                        Text(earnedCount == 0
+                             ? "Earn a trophy at every milestone — and keep it, even after a \(tracker.mode.breakNoun)."
+                             : "You've earned \(earnedCount) \(earnedCount == 1 ? "trophy" : "trophies") here. Unlock The Momentum to see your shelf.")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "lock.fill").font(.footnote).foregroundStyle(.tertiary)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            }
+            .buttonStyle(.plain)
         }
+    }
+
+    private func trophySlot<Badge: View>(_ milestone: Milestone, tint: Color, dimmed: Bool = false,
+                                         @ViewBuilder badge: () -> Badge) -> some View {
+        VStack(spacing: 4) {
+            badge()
+                .frame(width: 76, height: 76)
+            Text(milestone.title)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(dimmed ? .secondary : .primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+    }
+
+    private func lockedTrophy(_ milestone: Milestone, tint: Color, isNext: Bool) -> some View {
+        ZStack {
+            Circle()
+                .fill(isNext ? tint.opacity(0.10) : Color(.tertiarySystemFill))
+            Circle()
+                .strokeBorder(isNext ? tint.opacity(0.6) : Color.secondary.opacity(0.25),
+                              style: StrokeStyle(lineWidth: 1.5, dash: isNext ? [] : [4, 4]))
+            VStack(spacing: 2) {
+                Text(milestone.shortLabel)
+                    .font(.subheadline.weight(.bold).monospacedDigit())
+                    .foregroundStyle(isNext ? tint : .secondary)
+                if isNext {
+                    Text("Next").font(.caption2).foregroundStyle(tint)
+                } else {
+                    Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.tertiary)
+                }
+            }
+        }
+        .padding(8)
+    }
+
+    private func trophyDetail(_ milestone: Milestone) -> some View {
+        let tint = TrackerPalette.color(named: tracker.colorName)
+        return VStack(spacing: 12) {
+            BadgeAnimationView(days: milestone.days, size: 200, tint: tint)
+            Text(milestone.title).font(.title2.weight(.bold))
+            Text(milestone.flourish)
+                .font(.body)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(tracker.mode.trophyPermanenceLine)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity)
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
     }
 
     private func generateReflection() {

@@ -1,6 +1,6 @@
 # Privacy Policy — Break & Build
 
-_Last updated: 2026-08-12_
+_Last updated: 2026-11-26_
 
 Break & Build is built to need none of your data, and it collects none.
 
@@ -19,6 +19,18 @@ If you enable **iCloud** for Break & Build, that data is also stored in **your o
 iCloud (CloudKit) database** so it can sync across your devices. That storage is controlled
 by your Apple ID and governed by [Apple's privacy policy](https://www.apple.com/legal/privacy/).
 We (the developer) cannot see it, and no third parties are involved.
+
+## Purchases
+
+The optional upgrade, **The Momentum**, is sold through the App Store. Payment is handled
+entirely by **Apple**; we never see your name, payment details, or Apple Account. The app
+only checks with the App Store whether The Momentum is unlocked on your device.
+
+## Reflections and Apple Intelligence
+
+Momentum Reflections are generated **on your device**. On iPhones with Apple Intelligence,
+the app uses Apple's on-device model; on others, the app writes the reflection itself. Your
+data is never sent to us or to any server to do this.
 
 ## Notifications
 

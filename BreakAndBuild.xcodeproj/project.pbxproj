@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		DA000000000000000000001C /* BreakAndBuildWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DA0000000000000000000014 /* BreakAndBuildWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E0C08A7B302FF8390001D2DC /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = E0C08A7A302FF8390001D2DC /* Lottie */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -30,6 +31,16 @@
 				DA000000000000000000001C /* BreakAndBuildWidgetExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E0C08A7F302FF8390001D2DC /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+			);
+			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -86,6 +97,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E0C08A7B302FF8390001D2DC /* Lottie in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -106,6 +118,7 @@
 				DA0000000000000000000005 /* BreakAndBuild */,
 				DA0000000000000000000010 /* Shared */,
 				DA0000000000000000000011 /* BreakAndBuildWidget */,
+				E0C08A79302FF8390001D2DC /* Frameworks */,
 				DA0000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -119,6 +132,13 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		E0C08A79302FF8390001D2DC /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -130,6 +150,7 @@
 				DA0000000000000000000008 /* Frameworks */,
 				DA0000000000000000000009 /* Resources */,
 				DA000000000000000000001B /* Embed Foundation Extensions */,
+				E0C08A7F302FF8390001D2DC /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -142,6 +163,7 @@
 			);
 			name = BreakAndBuild;
 			packageProductDependencies = (
+				E0C08A7A302FF8390001D2DC /* Lottie */,
 			);
 			productName = BreakAndBuild;
 			productReference = DA0000000000000000000004 /* BreakAndBuild.app */;
@@ -196,6 +218,9 @@
 			);
 			mainGroup = DA0000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				E08B7240302FDF34008A5A79 /* XCRemoteSwiftPackageReference "lottie-ios" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = DA0000000000000000000003 /* Products */;
 			projectDirPath = "";
@@ -515,6 +540,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		E08B7240302FDF34008A5A79 /* XCRemoteSwiftPackageReference "lottie-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/airbnb/lottie-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.6.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		E0C08A7A302FF8390001D2DC /* Lottie */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E08B7240302FDF34008A5A79 /* XCRemoteSwiftPackageReference "lottie-ios" */;
+			productName = Lottie;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = DA0000000000000000000001 /* Project object */;
 }

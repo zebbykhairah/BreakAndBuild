@@ -26,6 +26,10 @@ final class Momentum {
     /// True once a product load has been attempted and returned nothing (e.g. no
     /// StoreKit config in the simulator) — the paywall falls back to static prices.
     private(set) var productsUnavailable = false
+    /// Whether the yearly plan's free trial applies to this Apple ID. False once the
+    /// trial (or any intro offer in the group) has been used, so the paywall stops
+    /// promising a trial the user won't get.
+    private(set) var trialAvailable = true
 
     #if DEBUG
     private let debugOverride: Bool?
@@ -58,6 +62,11 @@ final class Momentum {
             let loaded = try await Product.products(for: Self.allProductIDs)
             products = loaded.sorted { rank($0.id) < rank($1.id) }
             productsUnavailable = loaded.isEmpty
+            if let subscription = product(for: .annual)?.subscription {
+                trialAvailable = subscription.introductoryOffer?.paymentMode == .freeTrial
+                    ? await subscription.isEligibleForIntroOffer
+                    : false
+            }
         } catch {
             productsUnavailable = true
         }
@@ -146,9 +155,17 @@ final class Momentum {
         }
     }
 
-    func restore() async {
+    /// Re-syncs purchases with the App Store. Returns whether The Momentum is unlocked afterwards.
+    @discardableResult
+    func restore() async -> Bool {
         try? await AppStore.sync()
         await refresh()
+        return isUnlocked
+    }
+
+    func subtitle(for plan: Plan) -> String? {
+        if plan == .annual && !trialAvailable { return "Best value" }
+        return plan.subtitle
     }
 
     // MARK: - Plans

@@ -46,6 +46,12 @@ extension TrackerMode {
     }
     var captureConfirmLabel: String { self == .build ? "Log miss & restart streak" : "Log slip & restart clock" }
 
+    // Trophy shelf
+    var trophyPermanenceLine: String {
+        self == .build ? "Missing a day restarts the streak — never the shelf."
+                       : "A slip restarts the clock — never the shelf."
+    }
+
     // Afterglow (post-reset)
     var afterglowTitle: String { self == .build ? "Streak reset — not erased." : "Clock restarted." }
     func afterglowLead(ended: String) -> String {
