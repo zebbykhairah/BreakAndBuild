@@ -80,15 +80,34 @@ Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://zebbykhairah.github.io/BreakAndBuild/privacy.html
 ```
 
-## What's New (v1.0)
+## What's New (v2.0)
+
+Trim any line that was already in the version currently on the App Store.
+
+```
+Break & Build 2.0 — meet The Momentum.
+
+• Trophy Shelf: an animated trophy for every milestone, from day one to a full year.
+  A slip restarts the clock — never the shelf.
+• Your Why: write down the reason you started, and see it when the urge hits.
+• Ride It Out: in-the-moment support when a craving strikes.
+• Momentum Reflections: a personal read on your patterns, generated privately on
+  your device.
+• iCloud sync: your trackers on all your devices, in your own private iCloud.
+• Check in to build habits straight from your home-screen widget.
+
+The Momentum is an optional upgrade (yearly with a 7-day free trial, monthly, or
+lifetime). Everything you had before stays free.
+```
+
+### Version 1.0 notes (for reference)
 
 ```
 The first release of Break & Build:
 • Break trackers (days since) and Build trackers (daily check-in streaks)
 • One-tap, judgment-free resets that keep your progress
 • Slip-pattern insights, milestones, and optional gentle reminders
-• Home-screen and lock-screen widgets, with one-tap check-ins
-• The Momentum: Your Why, urge support, private reflections, and a trophy shelf
+• Home-screen and lock-screen widgets
 • 100% on-device — no account, no tracking
 ```
 
@@ -107,7 +126,7 @@ Product IDs must match `BreakAndBuild/Support/Momentum.swift` exactly.
   "The Momentum, billed yearly. Includes a 7-day free trial.").
 - Review screenshot for each: the paywall (tap "Unlock The Momentum" on any tracker).
 - Family Sharing: off (can't be turned off once enabled).
-- Attach all three to the 1.0 version ("In-App Purchases and Subscriptions") before submitting.
+- Attach all three to the 2.0 version ("In-App Purchases and Subscriptions") before submitting.
 
 ## App Review notes
 
@@ -153,9 +172,48 @@ without waiting, create a tracker and set its start date ("Last time it happened
 - **Encryption**: `ITSAppUsesNonExemptEncryption = NO` is already in `Info.plist`, so
   no export-compliance question per build.
 
+## Header and search-results artwork (landscape slots)
+
+Not screenshots: these slots only take landscape art. Opaque PNGs, regenerated with
+`swift AppStore/make_header.swift` from the same `AppStore/sources/` captures.
+
+- **Header** (accepts 5244×2950, 3840×1646): `AppStore/header/` — icon, tagline and
+  subline on the left; trophy shelf in front, home and Sugar behind.
+- **Search results** (accepts 5244×2950, 3840×2560, 1920×1280): `AppStore/search/` — icon
+  and tagline only (reads at small sizes); home screen in front, trophies and Workout behind.
+
 ## Screenshots
 
-Framed 6.9" marketing images are generated into `AppStore/screenshots/` by
-`AppStore/make_screenshots.swift` (see that file). 6.9" (1320×2868) is the required
-size; the same images downscale cleanly for the 6.5" slot if you add one.
+Six framed 6.9" (1320×2868) images in `AppStore/screenshots/`, in upload order — the
+first three are what shows in App Store search results:
+
+1. `01_home` — Break the bad. / Build the good.
+2. `02_trophies` — Every milestone. / Kept forever.
+3. `03_break` — Slipped? / You don't start from zero.
+4. `04_build` — Show up your way. / Watch streaks grow.
+5. `05_urge` — Cravings pass. / Ride it out.
+6. `06_reflect` — Know your patterns. / Privately, on device.
+
+Upload them to the **6.9" Display** slot; App Store Connect scales them for smaller iPhones.
+If the media manager asks for **6.5" Display** instead, use `AppStore/screenshots/6.5-inch/`
+(1284×2778). For the **6.1" / 6.3" Display** slot, use `AppStore/screenshots/6.3-inch/`
+(1206×2622). All files are opaque RGB, since App Store Connect rejects screenshots with alpha.
+
+### Regenerating
+
+Raw captures live in `AppStore/sources/` (iPhone 17 Pro simulator, 1206×2622). Use a
+dedicated simulator, since `-seedDemoData` wipes the app's data:
+
+```sh
+S=$(xcrun simctl create "BB Screenshots" "iPhone 17 Pro"); xcrun simctl boot $S
+xcrun simctl status_bar $S override --time 9:41 --batteryState discharging --batteryLevel 100 \
+  --dataNetwork wifi --wifiBars 3 --cellularMode active --cellularBars 4
+# install a Debug build, then launch with these args and `xcrun simctl io $S screenshot …`:
+#   home      -seedDemoData -screenshotMode
+#   trophies  -openFirstTracker -scrollToTrophies -momentumUnlocked -screenshotMode
+#   break     -openFirstTracker -momentumUnlocked -screenshotMode
+#   build     -openBuildTracker -momentumUnlocked -screenshotMode
+#   urge      -openFirstTracker -momentumUnlocked -showUrge -screenshotMode  (catch "Breathe in")
+#   reflect   -openFirstTracker -momentumUnlocked -showReflection -screenshotMode
+swift AppStore/make_screenshots.swift
 ```

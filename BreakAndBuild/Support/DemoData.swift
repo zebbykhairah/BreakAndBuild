@@ -11,6 +11,10 @@ enum LaunchFlags {
     static var showUrge: Bool { CommandLine.arguments.contains("-showUrge") }
     static var showReflection: Bool { CommandLine.arguments.contains("-showReflection") }
     static var openGrace: Bool { CommandLine.arguments.contains("-openGrace") }
+    /// App Store captures: no milestone pop-ups, and demo data tuned to look lived-in.
+    static var screenshotMode: Bool { CommandLine.arguments.contains("-screenshotMode") }
+    /// Opens the detail screen scrolled to the trophy shelf.
+    static var scrollToTrophies: Bool { CommandLine.arguments.contains("-scrollToTrophies") }
 }
 
 @MainActor
@@ -70,7 +74,8 @@ enum DemoData {
         let todayStart = calendar.startOfDay(for: now)
         // Checked the last 16 days EXCEPT yesterday — a fresh single-day gap that a
         // grace token can save (offsets 2…17; offset 1 = yesterday, deliberately missing).
-        for offset in 2...17 {
+        // Screenshot mode instead shows a live 16-day streak (yesterday checked).
+        for offset in (LaunchFlags.screenshotMode ? 1...16 : 2...17) {
             if let d = calendar.date(byAdding: .day, value: -offset, to: todayStart) {
                 reading.addCheckIn(CheckIn(day: d))
             }

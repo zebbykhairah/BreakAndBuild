@@ -24,6 +24,7 @@ struct TrackerDetailView: View {
     var body: some View {
         let tint = TrackerPalette.color(named: tracker.colorName)
 
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: 16) {
                 heroCard(tint: tint)
@@ -32,7 +33,7 @@ struct TrackerDetailView: View {
                 statsRow
                 momentumCard(tint: tint)
                 milestoneCard(tint: tint)
-                trophyShelf(tint: tint)
+                trophyShelf(tint: tint).id("trophies")
                 insightsSection(tint: tint)
                 trendSection(tint: tint)
                 slipButton(tint: tint)
@@ -40,6 +41,15 @@ struct TrackerDetailView: View {
             }
             .padding(.horizontal)
             .padding(.bottom, 32)
+        }
+        #if DEBUG
+        .task {
+            if LaunchFlags.scrollToTrophies {
+                try? await Task.sleep(for: .milliseconds(400))
+                proxy.scrollTo("trophies", anchor: .top)
+            }
+        }
+        #endif
         }
         .background(Color(.systemGroupedBackground))
         .overlay {
@@ -720,6 +730,9 @@ struct TrackerDetailView: View {
         }
         guard let milestone = reached, milestone.days > tracker.lastCelebratedMilestoneDays else { return }
         tracker.lastCelebratedMilestoneDays = milestone.days
+        #if DEBUG
+        if LaunchFlags.screenshotMode { return }
+        #endif
         withAnimation {
             celebrating = milestone
         }
