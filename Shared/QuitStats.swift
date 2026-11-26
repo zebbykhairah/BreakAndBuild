@@ -7,7 +7,7 @@ struct TrackerStats {
     let completedRuns: [TimeInterval]
 
     static func of(_ tracker: Tracker, asOf now: Date = .now) -> TrackerStats {
-        let runs = tracker.slips.sorted { $0.date < $1.date }.map(\.runLengthSeconds)
+        let runs = tracker.allSlips.sorted { $0.date < $1.date }.map(\.runLengthSeconds)
         return TrackerStats(currentRun: max(0, now.timeIntervalSince(tracker.currentRunStart)), completedRuns: runs)
     }
 

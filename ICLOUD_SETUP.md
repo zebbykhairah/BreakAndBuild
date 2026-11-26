@@ -37,12 +37,18 @@ do (it needs your Apple Developer account), are separated below.
    entitlement automatically. (Foreground sync works without it, but you want this.)
 4. **Sign in to iCloud** on the device/simulator: Settings → sign in with the same Apple
    ID you'll test with.
-5. **Run once in development.** On first launch SwiftData auto-creates the CloudKit schema
-   in your **Development** environment. Add/edit a tracker to push records up.
+5. **Push the full schema to Development.** SwiftData only creates a record type when it
+   first saves one, so push the whole model explicitly: in Xcode, Edit Scheme ▸ Run ▸
+   Arguments, add and tick `-initCloudKitSchema`, run once (Debug) on a device or simulator
+   signed into iCloud, and look for `☁️ CloudKit schema: pushed to Development ✅` in the
+   console. Untick the flag afterwards. (It uses a throwaway store; your data is untouched.)
+   In the CloudKit Console ▸ Development ▸ Schema ▸ Record Types you should now see
+   `CD_Tracker`, `CD_Slip` and `CD_CheckIn`. Re-run it whenever you add a model field.
 6. **Verify sync** across two installs signed into the same iCloud account (two devices,
    or a device + a simulator). Changes should propagate within seconds to a minute.
 7. **Before shipping:** open the **CloudKit Console** for `iCloud.com.zebbykhairah.BreakAndBuild`
-   and **Deploy Schema to Production**. App Store builds use the Production environment;
+   and **Deploy Schema Changes…** (bottom-left of the Console, in the Development
+   environment) to copy it to Production. App Store builds use the Production environment;
    skipping this means release users won't sync.
 
 ## Notes & gotchas

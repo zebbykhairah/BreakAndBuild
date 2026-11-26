@@ -201,7 +201,7 @@ struct AddTrackerView: View {
         let today = calendar.startOfDay(for: .now)
         var added = 0
         while day < today, added < 366 {
-            tracker.checkIns.append(CheckIn(day: day))
+            tracker.addCheckIn(CheckIn(day: day))
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
             day = next
             added += 1

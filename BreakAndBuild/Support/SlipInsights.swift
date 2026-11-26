@@ -26,7 +26,7 @@ enum SlipInsights {
     static func compute(for tracker: Tracker, calendar: Calendar = .current) -> [SlipInsight] {
         var results: [SlipInsight] = []
         let mode = tracker.mode
-        let slips = tracker.slips.sorted { $0.date < $1.date }
+        let slips = tracker.allSlips.sorted { $0.date < $1.date }
 
         if slips.count >= minimumSlips {
             if let pattern = patternInsight(slips: slips, mode: mode, calendar: calendar) {

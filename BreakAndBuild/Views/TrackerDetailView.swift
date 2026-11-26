@@ -325,7 +325,7 @@ struct TrackerDetailView: View {
 
     @ViewBuilder
     private func insightsSection(tint: Color) -> some View {
-        let slipCount = tracker.slips.count
+        let slipCount = tracker.allSlips.count
         let mode = tracker.mode
         if slipCount > 0 {
             let insights = SlipInsights.compute(for: tracker)
@@ -683,7 +683,7 @@ struct TrackerDetailView: View {
             Text("The story")
                 .font(.headline)
 
-            let slips = tracker.slips.sorted { $0.date > $1.date }
+            let slips = tracker.allSlips.sorted { $0.date > $1.date }
             if slips.isEmpty {
                 Text(tracker.mode.emptyHistory)
                     .font(.subheadline)

@@ -63,7 +63,7 @@ Each counter analyzes its own slip history on-device (`SlipInsights`): day/time 
 The store is mirrored to the user's private CloudKit database via SwiftData
 (`cloudKitDatabase: .automatic` in `BreakAndBuildApp.makeContainer()`), with a graceful
 fallback to a local-only store when iCloud isn't available. The model is CloudKit-compatible
-by construction (defaults on every attribute, optional to-one relationships with inverses,
+by construction (defaults on every attribute, every relationship optional with an inverse — to-many ones are `[T]?`, read via `allSlips` / `allCheckIns`,
 no unique constraints). Turning sync on requires a paid Apple Developer account and a few
 one-time Xcode/CloudKit steps — see **`ICLOUD_SETUP.md`**.
 

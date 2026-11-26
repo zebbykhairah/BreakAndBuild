@@ -72,7 +72,7 @@ enum DemoData {
         // grace token can save (offsets 2…17; offset 1 = yesterday, deliberately missing).
         for offset in 2...17 {
             if let d = calendar.date(byAdding: .day, value: -offset, to: todayStart) {
-                reading.checkIns.append(CheckIn(day: d))
+                reading.addCheckIn(CheckIn(day: d))
             }
         }
         reading.whyText = "Trade the endless scroll for something that actually fills me up."
@@ -93,7 +93,7 @@ enum DemoData {
         func addCheckIn(weekOffset: Int, dayIndex: Int) {
             if let weekStart = calendar.date(byAdding: .weekOfYear, value: weekOffset, to: currentWeek.start),
                let d = calendar.date(byAdding: .day, value: dayIndex, to: weekStart) {
-                tracker.checkIns.append(CheckIn(day: calendar.startOfDay(for: d)))
+                tracker.addCheckIn(CheckIn(day: calendar.startOfDay(for: d)))
             }
         }
 
@@ -122,7 +122,7 @@ enum DemoData {
             slipDate = calendar.date(bySettingHour: detail.hour, minute: 24, second: 0, of: slipDate) ?? slipDate
             let slip = Slip(date: slipDate, trigger: detail.trigger, mood: detail.mood, note: detail.note,
                             runLengthSeconds: slipDate.timeIntervalSince(cursor))
-            tracker.slips.append(slip)
+            tracker.addSlip(slip)
             cursor = slipDate
         }
         tracker.currentRunStart = cursor

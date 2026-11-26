@@ -41,11 +41,19 @@ final class Tracker {
     /// Day-starts that a spent grace token protects — treated as check-ins.
     var gracedDays: [Date] = []
 
+    // CloudKit requires every relationship to be optional, so these are `[T]?`.
+    // Read through `allSlips` / `allCheckIns`; add through `addSlip` / `addCheckIn`.
     @Relationship(deleteRule: .cascade, inverse: \Slip.tracker)
-    var slips: [Slip] = []
+    var slips: [Slip]? = []
 
     @Relationship(deleteRule: .cascade, inverse: \CheckIn.tracker)
-    var checkIns: [CheckIn] = []
+    var checkIns: [CheckIn]? = []
+
+    var allSlips: [Slip] { slips ?? [] }
+    var allCheckIns: [CheckIn] { checkIns ?? [] }
+
+    func addSlip(_ slip: Slip) { slips = allSlips + [slip] }
+    func addCheckIn(_ checkIn: CheckIn) { checkIns = allCheckIns + [checkIn] }
 
     var mode: TrackerMode {
         get { TrackerMode(rawValue: modeRaw) ?? .`break` }
@@ -72,7 +80,7 @@ final class Tracker {
                     runLength: TimeInterval? = nil) -> Slip {
         let length = runLength ?? max(0, date.timeIntervalSince(currentRunStart))
         let slip = Slip(date: date, trigger: trigger, mood: mood, note: note, runLengthSeconds: length)
-        slips.append(slip)
+        addSlip(slip)
         currentRunStart = date
         lastCelebratedMilestoneDays = 0
         return slip
@@ -80,25 +88,25 @@ final class Tracker {
 
     /// Day-starts of every check-in, the input to `StreakEngine`.
     func checkedDays(calendar: Calendar = .current) -> Set<Date> {
-        Set(checkIns.map { calendar.startOfDay(for: $0.day) })
+        Set(allCheckIns.map { calendar.startOfDay(for: $0.day) })
     }
 
     var isCheckedToday: Bool {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
-        return checkIns.contains { calendar.startOfDay(for: $0.day) == today }
+        return allCheckIns.contains { calendar.startOfDay(for: $0.day) == today }
     }
 
     /// Adds or removes today's check-in. Returns true if the day is now checked.
     @discardableResult
     func toggleCheckInToday(calendar: Calendar = .current) -> Bool {
         let today = calendar.startOfDay(for: .now)
-        if let existing = checkIns.first(where: { calendar.startOfDay(for: $0.day) == today }) {
-            checkIns.removeAll { $0 === existing }
+        if let existing = allCheckIns.first(where: { calendar.startOfDay(for: $0.day) == today }) {
+            checkIns?.removeAll { $0 === existing }
             existing.modelContext?.delete(existing)
             return false
         }
-        checkIns.append(CheckIn(day: today))
+        addCheckIn(CheckIn(day: today))
         return true
     }
 
@@ -118,7 +126,7 @@ final class Tracker {
     /// check-in never claws a token back. Capped so they stay scarce.
     func reconcileGrace() {
         guard supportsGrace else { return }
-        let earned = checkIns.count / 7
+        let earned = allCheckIns.count / 7
         if earned > graceGranted {
             graceBalance = min(3, graceBalance + (earned - graceGranted))
             graceGranted = earned
