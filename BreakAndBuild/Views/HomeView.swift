@@ -14,6 +14,9 @@ struct HomeView: View {
     @State private var path = NavigationPath()
     @State private var trackerPendingDeletion: Tracker?
     @State private var didRunLaunchTasks = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+    private var updater: UpdateChecker { .shared }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -37,7 +40,24 @@ struct HomeView: View {
                 }
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("Break & Build")
+            .safeAreaInset(edge: .bottom) {
+                if let version = updater.availableVersion {
+                    UpdateBanner(version: version) {
+                        openURL(updater.storeURL)
+                    } onDismiss: {
+                        withAnimation(.easeOut(duration: 0.2)) { updater.dismiss() }
+                    }
+                    .padding(.horizontal)
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.easeOut(duration: 0.25), value: updater.availableVersion)
+            .task { await updater.checkIfNeeded() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await updater.checkIfNeeded() } }
+            }
+            .navigationTitle("Newyu")
             .navigationDestination(for: Tracker.self) { tracker in
                 TrackerDetailView(tracker: tracker)
             }

@@ -1,12 +1,12 @@
-# Privacy Policy — Break & Build
+# Privacy Policy — Newyu
 
-_Last updated: 2026-11-26_
+_Last updated: 2026-12-03_
 
-Break & Build is built to need none of your data, and it collects none.
+Newyu is built to need none of your data, and it collects none.
 
 ## What we collect
 
-**Nothing.** Break & Build has no account, no sign-up, and no analytics. We do not
+**Nothing.** Newyu has no account, no sign-up, and no analytics. We do not
 collect, transmit, sell, or share any personal information. There is no server that
 receives your data.
 
@@ -15,7 +15,7 @@ receives your data.
 Everything you enter — your trackers, check-ins, slips, notes, and settings — is stored
 **only on your device**.
 
-If you enable **iCloud** for Break & Build, that data is also stored in **your own private
+If you enable **iCloud** for Newyu, that data is also stored in **your own private
 iCloud (CloudKit) database** so it can sync across your devices. That storage is controlled
 by your Apple ID and governed by [Apple's privacy policy](https://www.apple.com/legal/privacy/).
 We (the developer) cannot see it, and no third parties are involved.
@@ -25,6 +25,13 @@ We (the developer) cannot see it, and no third parties are involved.
 The optional upgrade, **The Momentum**, is sold through the App Store. Payment is handled
 entirely by **Apple**; we never see your name, payment details, or Apple Account. The app
 only checks with the App Store whether The Momentum is unlocked on your device.
+
+## Update check
+
+To let you know when a new version is available, the app asks Apple's public App Store listing
+for its latest version number, at most a couple of times a day. That request contains only the
+app's ID and your region (to check the right App Store); it carries **none of your data**, and we
+never receive it.
 
 ## Reflections and Apple Intelligence
 

@@ -110,7 +110,7 @@ for (W, H) in design.sizes {
     ctx.addPath(CGPath(roundedRect: iconRect, cornerWidth: iconSize * 0.225, cornerHeight: iconSize * 0.225, transform: nil))
     ctx.clip(); ctx.draw(icon, in: iconRect)
     ctx.restoreGState()
-    text("Break & Build", size: headline * 0.5, weight: .semibold, color: .white)
+    text("Newyu", size: headline * 0.5, weight: .semibold, color: .white)
         .draw(at: CGPoint(x: left + iconSize + headline * 0.35, y: y + iconSize / 2 - headline * 0.3))
 
     y -= headline * 0.55 + headline * 1.15

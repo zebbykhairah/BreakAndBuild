@@ -121,7 +121,7 @@ struct BreakAndBuildWidget: Widget {
         AppIntentConfiguration(kind: kind, intent: SelectTrackerIntent.self, provider: Provider()) { entry in
             BreakAndBuildWidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("Break & Build")
+        .configurationDisplayName("Newyu")
         .description("Your streaks, always in sight. Edit the widget to pick a tracker.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
@@ -146,7 +146,7 @@ struct BreakAndBuildWidgetEntryView: View {
                     SmallWidgetView(tracker: first, asOf: entry.date)
                 }
             } else {
-                Text("Open Break & Build to start your first tracker.")
+                Text("Open Newyu to start your first tracker.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

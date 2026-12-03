@@ -70,7 +70,7 @@ struct OnboardingPage {
     static let all: [OnboardingPage] = [
         .init(illustration: .bars, tintTitle: "teal",
               title: "Change, one day at a time.",
-              subtitle: "Break & Build turns the habit you're changing into a number you can watch grow."),
+              subtitle: "Newyu turns the habit you're changing into a number you can watch grow."),
         .init(illustration: .modes, tintTitle: "indigo",
               title: "Break the bad.\nBuild the good.",
               subtitle: "Count the days since you quit something — or build a streak by showing up. Same app, two directions."),

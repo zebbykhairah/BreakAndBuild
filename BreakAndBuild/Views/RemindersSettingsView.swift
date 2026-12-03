@@ -23,7 +23,7 @@ struct RemindersSettingsView: View {
 
                 if permissionDenied {
                     Section {
-                        Label("Notifications are turned off for Break & Build. Enable them in the Settings app to receive reminders.",
+                        Label("Notifications are turned off for Newyu. Enable them in the Settings app to receive reminders.",
                               systemImage: "bell.slash")
                             .font(.footnote)
                             .foregroundStyle(.secondary)

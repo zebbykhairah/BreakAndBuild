@@ -1,22 +1,47 @@
-# App Store listing — Break & Build
+# App Store listing — Newyu (formerly Break & Build)
 
 Fill these into App Store Connect (or a fastlane `deliver` metadata folder). Character
 limits noted; current values are within limit.
 
 ## Identity
 
-- **App name** (≤30): `Break & Build`
+- **App name** (≤30): `Newyu` (renamed from Break & Build in 2.2; the old name stays in the
+  historical release notes below)
 - **Subtitle** (≤30): `Break bad habits, build good`
 - **Bundle ID**: `com.zebbykhairah.BreakAndBuild`
 - **Primary category**: Health & Fitness
 - **Secondary category**: Productivity
 - **Age rating**: 4+ (no objectionable content)
 
-## Keywords (≤100 chars, comma-separated, no spaces)
+## Keywords (≤100 chars per localization, comma-separated, no spaces)
 
-```
-days since,quit,habit tracker,streak,sober,sobriety,counter,check in,routine,goal,discipline,break
-```
+Apple already indexes every word of the name and subtitle (*break, build, bad, habits, good*)
+and combines words across fields (*habits* + *tracker* matches "habit tracker"), so the lists
+never repeat them. Keywords can only change with a new version.
+
+| Localization | Shown in | Keywords | Chars |
+|---|---|---|---|
+| English (U.S.) | US and most other stores | `tracker,streak,quit,sober,sobriety,days since,counter,sugar,smoking,vape,alcohol,screen time` | 92 |
+| English (U.K.) | United Kingdom | `tracker,streak,quit,stop smoking,vaping,sober,dry january,alcohol free,sugar,days since,counter` | 95 |
+| English (Australia) | Australia | `tracker,streak,quit,sober,dry july,vape,smoking,alcohol,sugar,days since,counter,screen time,goal` | 97 |
+
+Until 2.0 the (only) list was
+`days since,quit,habit tracker,streak,sober,sobriety,counter,check in,routine,goal,discipline,break`
+— it repeated *habit* and *break* from the name/subtitle.
+
+## Localizations (added in 2.1)
+
+Add **English (U.K.)** and **English (Australia)** in App Store Connect: the language menu at
+the top right of the version page ▸ **Add localization**. Each one needs its own copy of:
+
+- **Name**: `Newyu` · **Subtitle**: `Break bad habits, build good`
+- **Description**: the same text as below — it must keep the Terms of Use line (App Review
+  checks every localization)
+- **Keywords**: that localization's row in the table above
+- **Promotional text**: same as U.S.
+- **Support / Marketing URLs**: same as U.S.
+- **What's New**: same as U.S.
+- **Screenshots**: optional — without their own, they use the U.S. screenshots
 
 ## Promotional text (≤170, editable anytime without review)
 
@@ -27,9 +52,9 @@ The habit tracker that doesn't punish you for being human. Break bad habits, bui
 ## Description (≤4000)
 
 ```
-Break & Build is a habit tracker built around one idea: progress over perfection.
+Newyu is a habit tracker built around one idea: progress over perfection.
 
-Quitting sugar? Building a reading habit? Break & Build tracks both — and unlike
+Quitting sugar? Building a reading habit? Newyu tracks both — and unlike
 every other streak app, it's designed for the moment you slip. Reset in one tap,
 learn from it, and keep everything you've earned.
 
@@ -40,7 +65,7 @@ TWO KINDS OF CHANGE
   cycling, meditation. Set a goal like "4 days a week" so rest days never break it.
 
 THE SLIP ISN'T THE END
-Other apps smash your streak to zero and make you feel like a failure. Break & Build
+Other apps smash your streak to zero and make you feel like a failure. Newyu
 does the opposite. When you slip, you log it in five seconds, the clock restarts —
 and your longest run, your history, and your average all stay on the board. A reset
 is data, not defeat.
@@ -68,7 +93,7 @@ A coach for the hard moments:
 • Trophy Shelf — an animated trophy for every milestone, kept forever. A slip never
   takes one back.
 Available yearly (with a 7-day free trial), monthly, or as a one-time lifetime purchase.
-Everything else in Break & Build is free.
+Everything else in Newyu is free.
 
 PRIVATE BY DESIGN
 No account. No sign-up. No analytics. Everything stays on your iPhone — or in your
@@ -78,6 +103,18 @@ Break the bad. Build the good. One day at a time.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://zebbykhairah.github.io/BreakAndBuild/privacy.html
+```
+
+## What's New (v2.2)
+
+```
+Break & Build is now Newyu. Same app, same streaks, same trophies: everything you've built is right where you left it. Newyu will now let you know when an update is ready.
+```
+
+## What's New (v2.1)
+
+```
+Fixes and polish to keep your streaks running smoothly. Enjoying Newyu? After your next milestone, we may ask for a quick rating. Thank you!
 ```
 
 ## What's New (v2.0)

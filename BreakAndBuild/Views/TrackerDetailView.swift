@@ -1,12 +1,14 @@
 import SwiftUI
 import SwiftData
 import WidgetKit
+import StoreKit
 
 struct TrackerDetailView: View {
     let tracker: Tracker
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.requestReview) private var requestReview
     @State private var showingSlipSheet = false
     @State private var confirmingDelete = false
     @State private var celebrating: Milestone?
@@ -57,6 +59,13 @@ struct TrackerDetailView: View {
                 MilestoneCelebrationView(milestone: milestone, trackerName: tracker.name, mode: tracker.mode, tint: tint) {
                     withAnimation(.easeOut(duration: 0.2)) {
                         celebrating = nil
+                    }
+                    // A good moment to ask for a rating (see ReviewPrompt for the rules).
+                    if ReviewPrompt.shouldAsk(afterMilestoneDays: milestone.days) {
+                        Task {
+                            try? await Task.sleep(for: .seconds(1))
+                            requestReview()
+                        }
                     }
                 }
                 .transition(.opacity)

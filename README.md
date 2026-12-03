@@ -1,8 +1,10 @@
-# Break & Build
+# Newyu
+
+_Formerly **Break & Build** (renamed in 2.2). Code, folders, targets and identifiers keep the `BreakAndBuild` name — the bundle ID, app group, iCloud container and product IDs can't change without breaking existing installs._
 
 A habit tracker that doesn't punish you for being human.
 
-Break & Build tracks two kinds of change: habits you're **breaking** (days since you quit sugar, doomscrolling, smoking) and habits you're **building** (your streak of workouts, reading, cycling). Both run on the same engine — the difference from every other streak app is that **it's designed around the break**. When you slip or miss a day, resetting takes one tap, captures *why* it happened, and then shows you what survived — your longest run/streak, your reset history, and whether your gaps are growing. Progress over perfection.
+Newyu tracks two kinds of change: habits you're **breaking** (days since you quit sugar, doomscrolling, smoking) and habits you're **building** (your streak of workouts, reading, cycling). Both run on the same engine — the difference from every other streak app is that **it's designed around the break**. When you slip or miss a day, resetting takes one tap, captures *why* it happened, and then shows you what survived — your longest run/streak, your reset history, and whether your gaps are growing. Progress over perfection.
 
 ## Modes
 
@@ -52,7 +54,7 @@ Home-screen widgets are **interactive** for build trackers: the check-in circle 
 
 Widgets are also **configurable**: long-press → **Edit Widget** → pick which tracker leads (`SelectTrackerIntent` + `TrackerEntity` in `Shared/TrackerEntity.swift`, via `AppIntentConfiguration`). The chosen tracker fills the small and lock-screen families and goes first on the medium; with no choice, sort order applies.
 
-To add one in the simulator or on a device: long-press the home screen → **Edit** → **Add Widget** → search "Break & Build". Lock-screen widgets are added from the lock-screen customizer.
+To add one in the simulator or on a device: long-press the home screen → **Edit** → **Add Widget** → search "Newyu". Lock-screen widgets are added from the lock-screen customizer.
 
 ## Insights
 
@@ -103,6 +105,14 @@ StoreKit Configuration = `Momentum.storekit`; select it there if Xcode doesn't p
 automatically). For production, create these three product IDs in App Store Connect — the code
 is unchanged. DEBUG launch args: `-momentumUnlocked` / `-momentumLocked`, and
 `-showPaywall` / `-showUrge` / `-showReflection`.
+
+## Update banner
+
+iOS installs automatic updates on its own schedule (or never, if the user turned them off), so
+`UpdateChecker` asks Apple's public lookup (`itunes.apple.com/lookup?id=6800616062`) for the
+latest App Store version, at most every 12 hours, and `HomeView` shows `UpdateBanner` at the
+bottom when it's newer than the running version. Dismissing hides that version; the next one
+shows again. It skips versions the device's iOS can't install. DEBUG: `-showUpdateBanner`.
 
 ## Onboarding
 

@@ -8,7 +8,7 @@ import Foundation
 /// The tracker is addressed by its base64-encoded `PersistentIdentifier`.
 struct ToggleCheckInIntent: AppIntent {
     static let title: LocalizedStringResource = "Check In"
-    static let description = IntentDescription("Log today's check-in for a Break & Build tracker.")
+    static let description = IntentDescription("Log today's check-in for a Newyu tracker.")
 
     @Parameter(title: "Tracker ID")
     var trackerID: String
